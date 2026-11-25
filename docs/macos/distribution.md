@@ -69,6 +69,12 @@ Account Holder certificate-issuance rights.
 
 ## Publish verified OTA files
 
+> Since 25 November 2026 bogen.dev runs on Cloudflare Workers, not on the VPS feed server. Publish a release
+> with `node tools/mac-release.mjs <signed release folder>` and `tools/deploy.sh` in bogen-site: DMGs and ZIPs go
+> to the GitHub release `v<VERSION>` of marselnenaj/bogen, and bogen.dev/download/... and /updates/macos/<zip>
+> redirect there; the signed manifest is served from the site with `no-store`. `npm run publish-update` below
+> describes the former SSH feed and is no longer the live path.
+
 After the signed workflow succeeds, check the draft and download its assets into a local folder:
 
 ```sh
