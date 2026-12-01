@@ -21,7 +21,7 @@
     "check:exact": "node --import tsx scripts/check-exact-export.ts"
   },
   "devDependencies": {
-    "@types/node": "^22",
+    "@types/node": "^26",
     "@vue/compiler-sfc": "^3.5.45",
     "svelte": "^5.57.3",
     "typescript": "^5.9",
