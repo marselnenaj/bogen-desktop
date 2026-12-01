@@ -34,7 +34,7 @@
     "pdf-lib": "^1.17",
     "pdfjs-dist": "6.5.438",
     "pptxgenjs": "4.0.1",
-    "puppeteer-core": "25.18.1",
+    "puppeteer-core": "25.19.0",
     "quickjs-emscripten-core": "0.32.0",
     "sherpa-onnx-node": "2.0.1",
     "smol-toml": "1.9.1",
