@@ -338,7 +338,14 @@ if (values.installer) {
     const markerText = `kept ${randomBytes(16).toString('hex')}\n`;
     writeFileSync(marker, markerText);
     const markerHash = createHash('sha256').update(markerText).digest('hex');
-    const indexBefore = digest(join(realData, 'data', 'index.json'));
+    // The server writes its index a moment after a change: wait until it is there and stays the same for a second.
+    const indexPath = join(realData, 'data', 'index.json');
+    const indexBefore = await waitFor(async () => {
+      if (!existsSync(indexPath)) return null;
+      const first = digest(indexPath);
+      await sleep(1000);
+      return existsSync(indexPath) && digest(indexPath) === first ? first : null;
+    }, 30_000, 'the designs index to be written');
 
     // An update over a running app: the installer closes Bogen from its install folder and replaces it.
     const reinstall = run(setup, ['/S', '--updated']);
