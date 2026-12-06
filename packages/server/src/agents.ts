@@ -9,6 +9,8 @@ import { newId, RUNNER_IDS, RUNNERS, type RunnerId } from '@bogen/core';
 import { buildOpencodeCommand, parseOpencodeLine, type Command, type ParsedEvent } from './adapters/opencode.ts';
 import type { EventHub } from './events.ts';
 import { trackChild, untrackChild } from './child-registry.ts';
+import { ownedSpawn, signalTree, type Ownership } from './process-tree.ts';
+import { planCommand } from './win-exec.ts';
 import { MAKE_IMAGES } from './images.ts';
 import { needsNudge, nudgePrompt, TALK_TOOLS } from './run-guard.ts';
 import { onPath, RunnerProbes, type RunnerInfo } from './runner-probe.ts';
@@ -148,6 +150,8 @@ interface Run {
   /** What it is, for the queue. */
   info: ActiveRun;
   child?: ChildProcess;
+  /** How the child's tree is owned (process-tree.ts). */
+  owned?: Ownership;
   stopped: boolean;
   killTimer?: NodeJS.Timeout;
   /** Whether it changed the document, beyond talking in a thread. */
@@ -205,7 +209,14 @@ export function childEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv 
 /** Claude's and Codex's version, asked on every listing as before. */
 function runnerVersion(id: RunnerId): Promise<RunnerInfo> {
   return new Promise((resolve) => {
-    execFile(RUNNERS[id].command, ['--version'], { timeout: 8000, env: childEnv() }, (err, stdout) => {
+    const env = childEnv();
+    let plan;
+    try {
+      plan = planCommand(RUNNERS[id].command, ['--version'], env);
+    } catch {
+      return resolve({ id, available: false, checked: true });
+    }
+    execFile(plan.file, plan.args, { timeout: 8000, env, windowsHide: true }, (err, stdout) => {
       if (err) return resolve({ id, available: false, checked: true });
       resolve({ id, available: true, version: stdout.trim().split('\n')[0], checked: true });
     });
@@ -825,8 +836,26 @@ export class Runs {
       const { command, args, stdin, env } = buildCommand(req.runner, phase, endpoint, configPath, dir, runId, images);
       // Its own process group, so that stop reaches anything the CLI started. An empty folder as the
       // working directory keeps project instructions and files out of the run.
-      const child = spawn(command, args, { cwd, env: childEnv(env), detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
+      // On Windows `claude`/`codex` are found without a shell (win-exec.ts); a launcher that would need cmd.exe is
+      // refused there, and that refusal ends the run like a missing CLI.
+      const childEnvironment = childEnv(env);
+      let owned;
+      try {
+        const plan = planCommand(command, args, childEnvironment);
+        // Its tree is owned: a process group on Linux and macOS, a Job Object through bogen-job.exe on Windows.
+        owned = ownedSpawn(plan.file, plan.args, { env: childEnvironment });
+      } catch (e) {
+        const problem = `Could not run ${req.runner}: ${errorMessage(e)}`;
+        // After the observer heard that the run started, as for a CLI that fails to spawn.
+        setImmediate(() => {
+          emit({ kind: 'error', text: problem });
+          end('failed', problem);
+        });
+        return;
+      }
+      const child = spawn(owned.file, owned.args, { cwd, env: childEnvironment, ...owned.options, stdio: ['pipe', 'pipe', 'pipe'] });
       run.child = child;
+      run.owned = owned.owned;
       // In a group of its own, so a supervisor must know it to end it if this server dies first.
       trackChild(child.pid, `agent:${req.runner}`);
       child.once('exit', () => untrackChild(child.pid));
@@ -994,11 +1023,8 @@ export class Runs {
 
   private signal(run: Run, signal: NodeJS.Signals): void {
     if (run.child?.pid === undefined) return;
-    try {
-      process.kill(-run.child.pid, signal);
-    } catch {
-      // Already gone.
-    }
+    // Its group on Linux and macOS, its job or process tree on Windows (process-tree.ts).
+    void signalTree(run.child.pid, signal, { ...(run.owned ? { owned: run.owned } : {}) });
   }
 
   close(): void {

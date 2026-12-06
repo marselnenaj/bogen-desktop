@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import type { ToolMode } from './mcp/tool-modes.ts';
 import { installSkill, removeSkill, skillPath } from './skill.ts';
 import { atomicWrite, errorMessage } from './util.ts';
+import { planCommand } from './win-exec.ts';
 
 const run = promisify(execFile);
 
@@ -22,6 +23,14 @@ export interface InstallResult { client: Client; ok: boolean; how: string; skipp
 export interface Command { command: string; args: string[] }
 
 function onPath(name: string): boolean {
+  if (process.platform === 'win32') {
+    try {
+      planCommand(name, []);
+      return true;
+    } catch {
+      return false;
+    }
+  }
   for (const dir of (process.env.PATH ?? '').split(delimiter)) {
     try {
       accessSync(join(dir, name), constants.X_OK);
@@ -34,6 +43,24 @@ function onPath(name: string): boolean {
 }
 
 /**
+ * `BOGEN_SELF_COMMAND` as Bogen for Windows sets it: an absolute `C:\\…\\node.exe`, with `BOGEN_SELF_ARGS` a JSON array
+ * of at most four absolute paths before `mcp`. Anything else is ignored.
+ */
+export function windowsSelfCommand(env: NodeJS.ProcessEnv = process.env): Command | null {
+  const abs = (v: unknown): v is string => typeof v === 'string' && v.length <= 1024 && /^[A-Za-z]:\\[^"<>|?*\0]+$/.test(v);
+  const command = env.BOGEN_SELF_COMMAND;
+  if (!abs(command) || !/\.exe$/i.test(command)) return null;
+  let pre: unknown = [];
+  try {
+    pre = JSON.parse(env.BOGEN_SELF_ARGS ?? '[]');
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(pre) || pre.length > 4 || !pre.every(abs)) return null;
+  return { command, args: [...pre, 'mcp'] };
+}
+
+/**
  * How another program starts this CLI: `bogen` if that is what is on PATH, else the command install.sh wrote for
  * this very script (it finds Node again after an update of Node), else the exact script.
  */
@@ -41,6 +68,9 @@ export function selfCommand(script = resolve(process.argv[1]!), env: NodeJS.Proc
   // Bogen.app sets this to its `bogen` launcher, which finds the app's data folder and port and opens the app when it
   // is closed. A client config then names that launcher, not a Node binary inside the bundle.
   if (env.BOGEN_SELF_COMMAND?.startsWith('/')) return { command: env.BOGEN_SELF_COMMAND, args: ['mcp'] };
+  // Bogen for Windows: its own node.exe and launcher script, both absolute (apps/windows/resources/bin/bogen.cjs).
+  const windowsSelf = windowsSelfCommand(env);
+  if (windowsSelf) return windowsSelf;
   if (script.endsWith('dist/cli.js') && onPath('bogen')) return { command: 'bogen', args: ['mcp'] };
   const wrapper = join(homedir(), '.local', 'bin', 'bogen');
   try {
@@ -291,12 +321,15 @@ async function editCodexToml(command: Command): Promise<string> {
 const zedConfig = () => join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'zed', 'settings.json');
 const vscodeConfig = () => (process.platform === 'darwin'
   ? join(homedir(), 'Library', 'Application Support', 'Code', 'User', 'mcp.json')
+  : process.platform === 'win32' && process.env.APPDATA ? join(process.env.APPDATA, 'Code', 'User', 'mcp.json')
   : join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'Code', 'User', 'mcp.json'));
 const opencodeConfig = () => join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'opencode', 'opencode.json');
 const stdioJson = (c: Command) => ({ command: c.command, args: c.args });
 
 async function runCli(name: string, args: string[]): Promise<void> {
-  await run(name, args, { timeout: 30_000 });
+  // No shell on Windows either: a .cmd launcher is run as `node <script>` (win-exec.ts).
+  const plan = planCommand(name, args);
+  await run(plan.file, plan.args, { timeout: 30_000, windowsHide: true });
 }
 
 /** Grok's own flag that keeps a scripted call from checking for an update, before every subcommand. */

@@ -1,4 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { signalTree } from './process-tree.ts';
+import { planCommand } from './win-exec.ts';
 import { randomBytes } from 'node:crypto';
 import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
@@ -187,7 +189,9 @@ export class ImageGenerator {
     return new Promise((resolve) => {
       let child: ChildProcess;
       try {
-        child = spawn(command, args, { cwd, env: this.env(), detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+        const env = this.env();
+        const plan = planCommand(command, args, env);
+        child = spawn(plan.file, plan.args, { cwd, env, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
       } catch (e) {
         return resolve({ kind: 'done', code: null, said: (e as Error).message });
       }
@@ -269,17 +273,20 @@ function parseEvent(line: string): Record<string, unknown> | null {
 /** Stops Codex and anything it started: it runs in its own process group. */
 function killTree(child: ChildProcess): void {
   if (child.pid === undefined || child.exitCode !== null) return;
+  // Windows has no process group: taskkill /T ends Codex with what it started (a shim's node and the native CLI).
+  if (process.platform === 'win32') {
+    void signalTree(child.pid, 'SIGKILL', { owned: 'tree' });
+    return;
+  }
   try {
-    if (process.platform !== 'win32') process.kill(-child.pid, 'SIGTERM');
-    else child.kill('SIGTERM');
+    process.kill(-child.pid, 'SIGTERM');
   } catch {
     child.kill('SIGTERM');
   }
   setTimeout(() => {
     if (child.exitCode !== null || child.pid === undefined) return;
     try {
-      if (process.platform !== 'win32') process.kill(-child.pid, 'SIGKILL');
-      else child.kill('SIGKILL');
+      process.kill(-child.pid, 'SIGKILL');
     } catch {
       // Gone already.
     }
@@ -292,7 +299,8 @@ function run(command: string, args: string[], env: NodeJS.ProcessEnv, timeout: n
     let stderr = '';
     let child: ChildProcess;
     try {
-      child = spawn(command, args, { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout });
+      const plan = planCommand(command, args, env);
+      child = spawn(plan.file, plan.args, { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout });
     } catch (e) {
       return resolve({ code: null, stdout: '', stderr: (e as Error).message });
     }

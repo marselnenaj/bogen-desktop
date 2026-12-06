@@ -1,6 +1,6 @@
 # Arch package
 
-`PKGBUILD` installs the release tarball `bogen-design-<version>.tgz` into `/usr/lib/node_modules` with `bogen` on the path. It is for people who package Bogen themselves; it is not published to the AUR. Most people use the [install script](../../docs/guide/getting-started.md#1-install).
+`PKGBUILD` installs the release tarball `bogen-design-<version>.tgz` into `/usr/lib/node_modules` with `bogen` on the path. It is for people who package Bogen themselves; it is not published to the AUR. Most people use the [install script](../../README.md#quickstart).
 
 To build it from a local tarball instead of the GitHub release:
 

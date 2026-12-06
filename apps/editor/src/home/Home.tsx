@@ -751,7 +751,7 @@ export function Home({ place = 'files' }: { /** Files is Home as it was; Brands 
                   ? t('Design files you mark as Brand system with More, Kind and platforms show here. Brands made with Bogen\'s brand tools are records of their own: they are in Brands below.')
                   : kinds.host === 'macos'
                     ? t('A file counts once you set its kind with More, Kind and platforms, or when it records it itself, as a Mac theme or a web page does.')
-                    : kinds.host === 'unknown' ? null
+                    : kinds.host === 'unknown' || kinds.host === 'windows' ? null
                       : t('A file counts once you set its kind with More, Kind and platforms, or when it records it itself, as an Omarchy theme or a web page does.')}</div>
                 <button type="button" className="btn" onClick={() => setPref({ kind: null, platform: null })}>{t('Show all kinds')}</button>
               </div>

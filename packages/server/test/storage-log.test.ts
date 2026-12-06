@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -116,6 +116,70 @@ describe('saving a big file as a log of updates', () => {
     const again = await (await setup(home)).rooms.get(file.id);
     expect(again.doc.getNode('n4')?.name).toBe('In the log');
     expect(again.doc.getNode('n5999')).toBeDefined();
+  });
+
+  it('a whole save that fails, as on a full disk, is written at the next save and leaves no copy behind', async () => {
+    const { home, storage, rooms } = await setup();
+    const file = storage.create('Small');
+    const room = await rooms.get(file.id);
+    const page = room.doc.getPages()[0]!.id;
+    room.doc.insert(page, { type: 'frame', name: 'Saved' });
+    await storage.flushDoc(file.id);
+    // The rename fails, the way it does on a full disk: something is in the way of the new copy.
+    rmSync(storage.docPath(file.id));
+    mkdirSync(join(storage.docPath(file.id), 'blocker'), { recursive: true });
+    room.doc.insert(page, { type: 'frame', name: 'Not saved yet' });
+    await storage.flushDoc(file.id);
+    expect(readdirSync(join(home, 'files')).filter((n) => n.endsWith('.tmp'))).toEqual([]);
+    // The disk has room again. No edit follows: the file is closed, and the edit is saved then.
+    rmSync(storage.docPath(file.id), { recursive: true });
+    await rooms.unload(file.id);
+    await storage.flushIndex();
+    const again = await (await setup(home)).rooms.get(file.id);
+    expect(again.doc.getChildren(again.doc.getPages()[0]!.id).map((n) => n.name).sort()).toEqual(['Not saved yet', 'Saved']);
+  });
+
+  it('updates a failed append held are appended at the next save', async () => {
+    const { home, storage, rooms } = await setup();
+    const file = storage.create('Big');
+    await storage.writeDoc(file.id, bigDoc(6000));
+    const room = await rooms.get(file.id);
+    room.doc.transact(() => room.doc.nodes.get('n1')!.set('name', 'First'), 'agent:t');
+    await storage.flushDoc(file.id);
+    chmodSync(storage.logPath(file.id), 0o400);
+    room.doc.transact(() => room.doc.nodes.get('n2')!.set('name', 'Second'), 'agent:t');
+    await storage.flushDoc(file.id);
+    chmodSync(storage.logPath(file.id), 0o644);
+    room.doc.transact(() => room.doc.nodes.get('n3')!.set('name', 'Third'), 'agent:t');
+    await storage.flushDoc(file.id);
+    expect(decodeRecords(readFileSync(storage.logPath(file.id))).records).toHaveLength(3);
+    await storage.flushIndex();
+    const again = await (await setup(home)).rooms.get(file.id);
+    expect(['n1', 'n2', 'n3'].map((id) => again.doc.getNode(id)?.name)).toEqual(['First', 'Second', 'Third']);
+  });
+
+  it('a compaction that fails leaves later edits to the log, not to a whole save each time', async () => {
+    const { home, storage, rooms } = await setup();
+    const file = storage.create('Big');
+    await storage.writeDoc(file.id, bigDoc(6000));
+    const base = readFileSync(storage.docPath(file.id));
+    const room = await rooms.get(file.id);
+    room.doc.transact(() => room.doc.nodes.get('n1')!.set('name', 'In the log'), 'agent:t');
+    await storage.flushDoc(file.id);
+    // The full save cannot take the place of the old one, as on a full disk.
+    chmodSync(join(home, 'files'), 0o500);
+    try {
+      await storage.flushDoc(file.id, { compact: true });
+    } finally {
+      chmodSync(join(home, 'files'), 0o755);
+    }
+    room.doc.transact(() => room.doc.nodes.get('n2')!.set('name', 'After it'), 'agent:t');
+    await storage.flushDoc(file.id);
+    expect(readFileSync(storage.docPath(file.id)).equals(base)).toBe(true);
+    expect(decodeRecords(readFileSync(storage.logPath(file.id))).records).toHaveLength(2);
+    await storage.flushIndex();
+    const again = await (await setup(home)).rooms.get(file.id);
+    expect(['n1', 'n2'].map((id) => again.doc.getNode(id)?.name)).toEqual(['In the log', 'After it']);
   });
 
   it('saves a small file whole, with no log', async () => {

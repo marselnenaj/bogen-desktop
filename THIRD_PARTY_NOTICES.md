@@ -16,10 +16,10 @@ node scripts/gen-third-party-notices.mjs --check   # exits 1 when it is out of d
 
 | Where | What it is | Packages |
 | --- | --- | --- |
-| CLI | `packages/server/dist/cli.js`, one bundle made by esbuild from the server, `@bogen/core` and their dependencies, with its worker bundles next to it, QuickJS's WebAssembly in `dist/quickjs/` for `script_run`, and `dist/vendor/` with Mermaid's browser bundle and pdf.js as files of their own, read on first use. Counted from the declared dependencies, so a few the bundler leaves out as unused may be listed. | 259 |
+| CLI | `packages/server/dist/cli.js`, one bundle made by esbuild from the server, `@bogen/core` and their dependencies, with its worker bundles next to it, QuickJS's WebAssembly in `dist/quickjs/` for `script_run`, and `dist/vendor/` with Mermaid's browser bundle and pdf.js as files of their own, read on first use. Counted from the declared dependencies, so a few the bundler leaves out as unused may be listed. | 260 |
 | Shader runtime | `packages/server/dist/shader-runtime.js`, the page script that draws shader layers in renders. | 5 |
 | Editor | The built editor in `apps/editor/dist`, copied to `packages/server/dist/editor`. Fonts included. | 16 |
-| npm install | Not bundled: the published package `bogen-design` depends on `puppeteer-core`, `esbuild` and `tailwindcss`, and npm installs them with what they need. | 215 |
+| npm install | Not bundled: the published package `bogen-design` depends on `puppeteer-core`, `esbuild` and `tailwindcss`, and npm installs them with what they need. | 210 |
 
 The bundles are minified and keep no license comments, so this file is where those notices live. It is included
 in the npm package.
@@ -80,12 +80,12 @@ Other material from third parties:
 
 | License | Packages |
 | --- | --- |
-| MIT | 344 |
-| ISC | 58 |
+| MIT | 343 |
+| ISC | 57 |
 | Apache-2.0 | 23 |
 | BSD-3-Clause | 20 |
-| BSD-2-Clause | 8 |
-| BlueOak-1.0.0 | 6 |
+| BSD-2-Clause | 9 |
+| BlueOak-1.0.0 | 3 |
 | OFL-1.1 | 2 |
 | Unlicense | 2 |
 | (BSD-2-Clause OR MIT OR Apache-2.0) | 1 |
@@ -117,15 +117,14 @@ Other material from third parties:
 | `@huggingface/jinja` | 0.5.13 | MIT | npm install | <https://github.com/huggingface/huggingface.js> |
 | `@iconify/types` | 2.0.0 | MIT | CLI | <https://github.com/iconify/iconify> |
 | `@iconify/utils` | 3.1.7 | MIT | CLI | <https://github.com/iconify/iconify> |
-| `@isaacs/fs-minipass` | 4.0.1 | ISC | npm install | <https://github.com/npm/fs-minipass> |
 | `@jitl/quickjs-ffi-types` | 0.32.0 | MIT | CLI | <https://github.com/justjake/quickjs-emscripten> |
 | `@jitl/quickjs-wasmfile-release-asyncify` | 0.32.0 | MIT | CLI | <https://github.com/justjake/quickjs-emscripten> |
 | `@kwsites/file-exists` | 1.1.1 | MIT | npm install |  |
 | `@kwsites/promise-deferred` | 1.1.1 | MIT | npm install | <https://github.com/kwsites/promise-deferred> |
 | `@mermaid-js/parser` | 2.0.1 | MIT | CLI | <https://github.com/mermaid-js/mermaid> |
 | `@modelcontextprotocol/sdk` | 1.32.2 | MIT | CLI | <https://github.com/modelcontextprotocol/typescript-sdk> |
-| `@paper-design/shaders` | 0.0.82 | Apache-2.0 | Shader runtime, Editor |  |
-| `@paper-design/shaders-react` | 0.0.82 | Apache-2.0 | Shader runtime, Editor |  |
+| `@paper-design/shaders` | 0.0.84 | Apache-2.0 | Shader runtime, Editor |  |
+| `@paper-design/shaders-react` | 0.0.84 | Apache-2.0 | Shader runtime, Editor |  |
 | `@pdf-lib/standard-fonts` | 1.0.0 | MIT | CLI | <https://github.com/Hopding/standard-fonts> |
 | `@pdf-lib/upng` | 1.0.1 | MIT | CLI | <https://github.com/Hopding/upng> |
 | `@protobufjs/aspromise` | 1.1.2 | BSD-3-Clause | npm install | <https://github.com/dcodeIO/protobuf.js> |
@@ -137,7 +136,7 @@ Other material from third parties:
 | `@protobufjs/path` | 1.1.2 | BSD-3-Clause | npm install | <https://github.com/dcodeIO/protobuf.js> |
 | `@protobufjs/pool` | 1.1.0 | BSD-3-Clause | npm install | <https://github.com/dcodeIO/protobuf.js> |
 | `@protobufjs/utf8` | 1.1.2 | BSD-3-Clause | npm install | <https://github.com/protobufjs/protobuf.js> |
-| `@puppeteer/browsers` | 3.2.7 | Apache-2.0 | npm install | <https://github.com/puppeteer/puppeteer/tree/main/packages/browsers> |
+| `@puppeteer/browsers` | 3.3.1 | Apache-2.0 | npm install | <https://github.com/puppeteer/puppeteer/tree/main/packages/browsers> |
 | `@reflink/reflink` | 0.1.19 | MIT | npm install | <https://github.com/pnpm/reflink> |
 | `@simple-git/args-pathspec` | 1.0.4 | MIT | npm install | <https://github.com/steveukx/git-js> |
 | `@simple-git/argv-parser` | 2.0.1 | MIT | npm install | <https://github.com/steveukx/git-js> |
@@ -175,7 +174,7 @@ Other material from third parties:
 | `@types/d3-zoom` | 3.0.9 | MIT | CLI | <https://github.com/DefinitelyTyped/DefinitelyTyped> |
 | `@types/dom-webcodecs` | 0.1.19 | MIT | CLI | <https://github.com/DefinitelyTyped/DefinitelyTyped> |
 | `@types/geojson` | 7946.0.16 | MIT | CLI | <https://github.com/DefinitelyTyped/DefinitelyTyped> |
-| `@types/node` | 22.20.5 | MIT | CLI, npm install | <https://github.com/DefinitelyTyped/DefinitelyTyped> |
+| `@types/node` | 22.20.7 | MIT | CLI, npm install | <https://github.com/DefinitelyTyped/DefinitelyTyped> |
 | `@types/trusted-types` | 2.0.7 | MIT | CLI | <https://github.com/DefinitelyTyped/DefinitelyTyped> |
 | `@types/wicg-file-system-access` | 2020.9.8 | MIT | CLI | <https://github.com/DefinitelyTyped/DefinitelyTyped> |
 | `@upsetjs/venn.js` | 2.0.0 | MIT | CLI | <https://github.com/upsetjs/venn.js> |
@@ -197,7 +196,6 @@ Other material from third parties:
 | `chalk` | 5.6.2 | MIT | npm install | <https://github.com/chalk/chalk> |
 | `chevrotain` | 13.2.0 | Apache-2.0 | CLI | <https://github.com/Chevrotain/chevrotain> |
 | `chmodrp` | 1.0.2 | MIT | npm install | <https://github.com/leonzalion/chmodrp> |
-| `chownr` | 3.0.0 | BlueOak-1.0.0 | npm install | <https://github.com/isaacs/chownr> |
 | `chromium-bidi` | 157.0.8090-0 | Apache-2.0 | npm install | <https://github.com/GoogleChromeLabs/chromium-bidi> |
 | `ci-info` | 4.5.0 | MIT | npm install | <https://github.com/watson/ci-info> |
 | `cli-cursor` | 5.0.0 | MIT | npm install | <https://github.com/sindresorhus/cli-cursor> |
@@ -220,7 +218,7 @@ Other material from third parties:
 | `cors` | 2.8.6 | MIT | CLI | <https://github.com/expressjs/cors> |
 | `cose-base` | 1.0.3 | MIT | CLI | <https://github.com/iVis-at-Bilkent/cose-base> |
 | `cose-base` | 2.2.0 | MIT | CLI | <https://github.com/iVis-at-Bilkent/cose-base> |
-| `cross-spawn` | 7.0.6 | MIT | CLI, npm install |  |
+| `cross-spawn` | 7.1.2 | MIT | CLI, npm install |  |
 | `css-select` | 7.0.0 | BSD-2-Clause | CLI | <https://github.com/fb55/css-select> |
 | `css-what` | 8.0.0 | BSD-2-Clause | CLI | <https://github.com/fb55/css-what> |
 | `culori` | 4.0.2 | MIT | CLI, Editor |  |
@@ -268,11 +266,11 @@ Other material from third parties:
 | `deep-extend` | 0.6.0 | MIT | npm install | <https://github.com/unclechu/node-deep-extend> |
 | `delaunator` | 5.1.0 | ISC | CLI | <https://github.com/mapbox/delaunator> |
 | `depd` | 2.0.0 | MIT | CLI | <https://github.com/dougwilson/nodejs-depd> |
-| `devtools-protocol` | 0.0.1717327 | BSD-3-Clause | npm install | <https://github.com/ChromeDevTools/devtools-protocol> |
-| `dom-serializer` | 3.1.1 | MIT | CLI | <https://github.com/cheeriojs/dom-serializer> |
+| `devtools-protocol` | 0.0.1724436 | BSD-3-Clause | npm install | <https://github.com/ChromeDevTools/devtools-protocol> |
+| `dom-serializer` | 3.2.0 | MIT | CLI | <https://github.com/cheeriojs/dom-serializer> |
 | `domelementtype` | 3.0.0 | BSD-2-Clause | CLI | <https://github.com/fb55/domelementtype> |
 | `domhandler` | 6.0.1 | BSD-2-Clause | CLI | <https://github.com/fb55/domhandler> |
-| `dompurify` | 3.4.17 | (MPL-2.0 OR Apache-2.0) | CLI | <https://github.com/cure53/DOMPurify> |
+| `dompurify` | 3.5.1 | (MPL-2.0 OR Apache-2.0) | CLI | <https://github.com/cure53/DOMPurify> |
 | `domutils` | 4.0.2 | BSD-2-Clause | CLI | <https://github.com/fb55/domutils> |
 | `dunder-proto` | 1.0.1 | MIT | CLI | <https://github.com/es-shims/dunder-proto> |
 | `ee-first` | 1.1.1 | MIT | CLI | <https://github.com/jonathanong/ee-first> |
@@ -281,6 +279,7 @@ Other material from third parties:
 | `emoji-regex` | 10.6.0 | MIT | npm install | <https://github.com/mathiasbynens/emoji-regex> |
 | `encodeurl` | 2.0.2 | MIT | CLI | <https://github.com/pillarjs/encodeurl> |
 | `entities` | 8.1.0 | BSD-2-Clause | CLI | <https://github.com/fb55/entities> |
+| `entities` | 9.0.0 | BSD-2-Clause | CLI | <https://github.com/fb55/entities> |
 | `env-var` | 7.5.0 | MIT | npm install | <https://github.com/evanshortiss/env-var> |
 | `es-define-property` | 1.0.1 | MIT | CLI | <https://github.com/ljharb/es-define-property> |
 | `es-errors` | 1.3.0 | MIT | CLI | <https://github.com/ljharb/es-errors> |
@@ -362,27 +361,25 @@ Other material from third parties:
 | `log-symbols` | 7.0.1 | MIT | npm install | <https://github.com/sindresorhus/log-symbols> |
 | `long` | 5.3.2 | Apache-2.0 | npm install | <https://github.com/dcodeIO/long.js> |
 | `lowdb` | 7.0.1 | MIT | npm install | <https://github.com/typicode/lowdb> |
-| `lucide-react` | 1.74.0 | ISC | Editor | <https://github.com/lucide-icons/lucide> |
+| `lucide-react` | 1.87.0 | ISC | Editor | <https://github.com/lucide-icons/lucide> |
 | `marked` | 16.4.2 | MIT | CLI | <https://github.com/markedjs/marked> |
 | `math-intrinsics` | 1.1.0 | MIT | CLI | <https://github.com/es-shims/math-intrinsics> |
 | `media-typer` | 1.1.1 | MIT | CLI | <https://github.com/jshttp/media-typer> |
 | `merge-descriptors` | 2.0.0 | MIT | CLI | <https://github.com/sindresorhus/merge-descriptors> |
-| `mermaid` | 12.3.0 | MIT | CLI | <https://github.com/mermaid-js/mermaid> |
+| `mermaid` | 12.4.1 | MIT | CLI | <https://github.com/mermaid-js/mermaid> |
 | `mime-db` | 1.54.0 | MIT | CLI | <https://github.com/jshttp/mime-db> |
 | `mime-types` | 3.0.2 | MIT | CLI | <https://github.com/jshttp/mime-types> |
 | `mimic-function` | 5.0.1 | MIT | npm install | <https://github.com/sindresorhus/mimic-function> |
 | `minimist` | 1.2.8 | MIT | npm install | <https://github.com/minimistjs/minimist> |
-| `minipass` | 7.1.3 | BlueOak-1.0.0 | npm install | <https://github.com/isaacs/minipass> |
-| `minizlib` | 3.1.0 | MIT | npm install | <https://github.com/isaacs/minizlib> |
 | `mitt` | 3.0.1 | MIT | npm install | <https://github.com/developit/mitt> |
-| `modern-tar` | 0.8.6 | MIT | npm install | <https://github.com/ayuhito/modern-tar> |
+| `modern-tar` | 0.8.7 | MIT | npm install | <https://github.com/ayuhito/modern-tar> |
 | `mp4-muxer` | 5.2.2 | MIT | CLI | <https://github.com/Vanilagy/mp4-muxer> |
 | `ms` | 2.1.3 | MIT | CLI, npm install | <https://github.com/vercel/ms> |
 | `nanoid` | 5.1.16 | MIT | npm install | <https://github.com/ai/nanoid> |
 | `negotiator` | 1.1.0 | MIT | CLI | <https://github.com/jshttp/negotiator> |
 | `node-addon-api` | 8.9.2 | MIT | npm install | <https://github.com/nodejs/node-addon-api> |
 | `node-api-headers` | 1.9.0 | MIT | npm install | <https://github.com/nodejs/node-api-headers> |
-| `node-llama-cpp` | 3.22.3 | MIT | npm install | <https://github.com/withcatai/node-llama-cpp> |
+| `node-llama-cpp` | 3.22.4 | MIT | npm install | <https://github.com/withcatai/node-llama-cpp> |
 | `nth-check` | 3.0.1 | BSD-2-Clause | CLI | <https://github.com/fb55/nth-check> |
 | `object-assign` | 4.1.1 | MIT | CLI | <https://github.com/sindresorhus/object-assign> |
 | `object-inspect` | 1.13.4 | MIT | CLI | <https://github.com/inspect-js/object-inspect> |
@@ -395,7 +392,7 @@ Other material from third parties:
 | `ora` | 9.4.1 | MIT | npm install | <https://github.com/sindresorhus/ora> |
 | `package-manager-detector` | 1.9.0 | MIT | CLI | <https://github.com/antfu-collective/package-manager-detector> |
 | `pako` | 1.0.11 | (MIT AND Zlib) | CLI | <https://github.com/nodeca/pako> |
-| `paper` | 0.16.0 | MIT | Editor | <https://github.com/paperjs/paper.js> |
+| `paper` | 0.17.0 | MIT | Editor | <https://github.com/paperjs/paper.js> |
 | `parse-ms` | 3.0.0 | MIT | npm install | <https://github.com/sindresorhus/parse-ms> |
 | `parse-ms` | 4.0.0 | MIT | npm install | <https://github.com/sindresorhus/parse-ms> |
 | `parseurl` | 1.3.3 | MIT | CLI | <https://github.com/pillarjs/parseurl> |
@@ -416,7 +413,7 @@ Other material from third parties:
 | `proper-lockfile` | 4.1.2 | MIT | npm install |  |
 | `protobufjs` | 7.6.6 | BSD-3-Clause | npm install | <https://github.com/protobufjs/protobuf.js> |
 | `proxy-addr` | 2.0.8 | MIT | CLI | <https://github.com/jshttp/proxy-addr> |
-| `puppeteer-core` | 25.18.1 | Apache-2.0 | npm install | <https://github.com/puppeteer/puppeteer/tree/main/packages/puppeteer-core> |
+| `puppeteer-core` | 26.0.0 | Apache-2.0 | npm install | <https://github.com/puppeteer/puppeteer/tree/main/packages/puppeteer-core> |
 | `qs` | 6.17.1 | BSD-3-Clause | CLI | <https://github.com/ljharb/qs> |
 | `quickjs-emscripten-core` | 0.32.0 | MIT | CLI | <https://github.com/justjake/quickjs-emscripten> |
 | `range-parser` | 1.3.0 | MIT | CLI | <https://github.com/jshttp/range-parser> |
@@ -444,7 +441,7 @@ Other material from third parties:
 | `setprototypeof` | 1.2.0 | ISC | CLI | <https://github.com/wesleytodd/setprototypeof> |
 | `shebang-command` | 2.0.0 | MIT | CLI, npm install | <https://github.com/kevva/shebang-command> |
 | `shebang-regex` | 3.0.0 | MIT | CLI, npm install | <https://github.com/sindresorhus/shebang-regex> |
-| `sherpa-onnx-node` | 2.0.1 | Apache-2.0 | npm install | <https://github.com/csukuangfj/sherpa-onnx> |
+| `sherpa-onnx-node` | 2.0.3 | Apache-2.0 | npm install | <https://github.com/csukuangfj/sherpa-onnx> |
 | `side-channel` | 1.1.1 | MIT | CLI | <https://github.com/ljharb/side-channel> |
 | `side-channel-list` | 1.0.1 | MIT | CLI | <https://github.com/ljharb/side-channel-list> |
 | `side-channel-map` | 1.0.1 | MIT | CLI | <https://github.com/ljharb/side-channel-map> |
@@ -469,13 +466,13 @@ Other material from third parties:
 | `strip-json-comments` | 2.0.1 | MIT | npm install | <https://github.com/sindresorhus/strip-json-comments> |
 | `stylis` | 4.4.0 | MIT | CLI | <https://github.com/thysultan/stylis.js> |
 | `tailwindcss` | 4.3.5 | MIT | npm install | <https://github.com/tailwindlabs/tailwindcss> |
-| `tar` | 7.5.23 | BlueOak-1.0.0 | npm install | <https://github.com/isaacs/node-tar> |
+| `tar` | 8.1.3 | BlueOak-1.0.0 | npm install | <https://github.com/isaacs/node-tar> |
 | `tinyexec` | 1.3.1 | MIT | CLI | <https://github.com/tinylibs/tinyexec> |
 | `toidentifier` | 1.0.1 | MIT | CLI | <https://github.com/component/toidentifier> |
 | `ts-dedent` | 2.3.0 | MIT | CLI | <https://github.com/tamino-martinius/node-ts-dedent> |
 | `tslib` | 1.14.1 | 0BSD | CLI | <https://github.com/Microsoft/tslib> |
 | `type-is` | 2.1.0 | MIT | CLI | <https://github.com/jshttp/type-is> |
-| `typed-query-selector` | 2.12.3 | MIT | npm install | <https://github.com/g-plane/typed-query-selector> |
+| `typed-query-selector` | 2.12.4 | MIT | npm install | <https://github.com/g-plane/typed-query-selector> |
 | `undici-types` | 6.21.0 | MIT | CLI, npm install | <https://github.com/nodejs/undici> |
 | `universalify` | 2.0.1 | MIT | npm install | <https://github.com/RyanZim/universalify> |
 | `unpipe` | 1.0.0 | MIT | CLI | <https://github.com/stream-utils/unpipe> |
@@ -491,11 +488,10 @@ Other material from third parties:
 | `wrap-ansi` | 7.0.0 | MIT | npm install | <https://github.com/chalk/wrap-ansi> |
 | `wrap-ansi` | 9.0.2 | MIT | npm install | <https://github.com/chalk/wrap-ansi> |
 | `wrappy` | 1.0.2 | ISC | CLI | <https://github.com/npm/wrappy> |
-| `ws` | 8.23.0 | MIT | CLI, npm install | <https://github.com/websockets/ws> |
+| `ws` | 8.23.1 | MIT | CLI, npm install | <https://github.com/websockets/ws> |
 | `y-protocols` | 1.0.7 | MIT | CLI, Editor | <https://github.com/yjs/y-protocols> |
 | `y-websocket` | 3.1.0 | MIT | Editor | <https://github.com/yjs/y-websocket> |
 | `y18n` | 5.0.8 | ISC | npm install | <https://github.com/yargs/y18n> |
-| `yallist` | 5.0.0 | BlueOak-1.0.0 | npm install | <https://github.com/isaacs/yallist> |
 | `yaml` | 2.9.1 | ISC | CLI | <https://github.com/eemeli/yaml> |
 | `yargs` | 17.7.3 | MIT | npm install | <https://github.com/yargs/yargs> |
 | `yargs` | 18.2.0 | MIT | npm install | <https://github.com/yargs/yargs> |
@@ -552,20 +548,20 @@ Prebuilt binaries for one operating system and processor. npm installs only the 
 | `@fugood/node-whisper-win32-x64` | 1.1.3 | MIT | npm install |
 | `@fugood/node-whisper-win32-x64-cuda` | 1.1.3 | MIT | npm install |
 | `@fugood/node-whisper-win32-x64-vulkan` | 1.1.3 | MIT | npm install |
-| `@node-llama-cpp/linux-arm64` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/linux-armv7l` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/linux-riscv64` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/linux-x64` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/linux-x64-cuda` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/linux-x64-cuda-ext` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/linux-x64-vulkan` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/mac-arm64-metal` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/mac-x64` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/win-arm64` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/win-x64` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/win-x64-cuda` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/win-x64-cuda-ext` | 3.22.3 | MIT | npm install |
-| `@node-llama-cpp/win-x64-vulkan` | 3.22.3 | MIT | npm install |
+| `@node-llama-cpp/linux-arm64` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/linux-armv7l` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/linux-riscv64` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/linux-x64` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/linux-x64-cuda` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/linux-x64-cuda-ext` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/linux-x64-vulkan` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/mac-arm64-metal` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/mac-x64` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/win-arm64` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/win-x64` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/win-x64-cuda` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/win-x64-cuda-ext` | 3.22.4 | MIT | npm install |
+| `@node-llama-cpp/win-x64-vulkan` | 3.22.4 | MIT | npm install |
 | `@reflink/reflink-darwin-arm64` | 0.1.19 | MIT | npm install |
 | `@reflink/reflink-darwin-x64` | 0.1.19 | MIT | npm install |
 | `@reflink/reflink-linux-arm64-gnu` | 0.1.19 | MIT | npm install |
@@ -574,13 +570,13 @@ Prebuilt binaries for one operating system and processor. npm installs only the 
 | `@reflink/reflink-linux-x64-musl` | 0.1.19 | MIT | npm install |
 | `@reflink/reflink-win32-arm64-msvc` | 0.1.19 | MIT | npm install |
 | `@reflink/reflink-win32-x64-msvc` | 0.1.19 | MIT | npm install |
-| `sherpa-onnx-darwin-arm64` | 2.0.1 | Apache-2.0 | npm install |
-| `sherpa-onnx-darwin-x64` | 2.0.1 | Apache-2.0 | npm install |
-| `sherpa-onnx-linux-arm64` | 2.0.1 | Apache-2.0 | npm install |
-| `sherpa-onnx-linux-x64` | 2.0.1 | Apache-2.0 | npm install |
-| `sherpa-onnx-win-arm64` | 2.0.1 | Apache-2.0 | npm install |
-| `sherpa-onnx-win-ia32` | 2.0.1 | Apache-2.0 | npm install |
-| `sherpa-onnx-win-x64` | 2.0.1 | Apache-2.0 | npm install |
+| `sherpa-onnx-darwin-arm64` | 2.0.3 | Apache-2.0 | npm install |
+| `sherpa-onnx-darwin-x64` | 2.0.3 | Apache-2.0 | npm install |
+| `sherpa-onnx-linux-arm64` | 2.0.3 | Apache-2.0 | npm install |
+| `sherpa-onnx-linux-x64` | 2.0.3 | Apache-2.0 | npm install |
+| `sherpa-onnx-win-arm64` | 2.0.3 | Apache-2.0 | npm install |
+| `sherpa-onnx-win-ia32` | 2.0.3 | Apache-2.0 | npm install |
+| `sherpa-onnx-win-x64` | 2.0.3 | Apache-2.0 | npm install |
 
 ## Copyright notices
 
@@ -595,7 +591,6 @@ license file; its license is the one in its `package.json`.
 - `@huggingface/jinja` 0.5.13: Copyright (c) 2023 Hugging Face
 - `@iconify/types` 2.0.0: Copyright (c) 2021 - 2022 Vjacheslav Trushkin / Iconify OÜ
 - `@iconify/utils` 3.1.7: Copyright (c) 2021-PRESENT Vjacheslav Trushkin
-- `@isaacs/fs-minipass` 4.0.1: Copyright (c) Isaac Z. Schlueter and Contributors
 - `@jitl/quickjs-wasmfile-release-asyncify` 0.32.0: Copyright (c) 2017-2021 Fabrice Bellard; Copyright (c) 2017-2021 Charlie Gordon
 - `@kwsites/file-exists` 1.1.1: Copyright (c) 2015 Steve King
 - `@kwsites/promise-deferred` 1.1.1: Copyright (c) 2018 kwsites
@@ -648,7 +643,7 @@ license file; its license is the one in its `package.json`.
 - `@types/d3-zoom` 3.0.9: Copyright (c) Microsoft Corporation.
 - `@types/dom-webcodecs` 0.1.19: Copyright (c) Microsoft Corporation.
 - `@types/geojson` 7946.0.16: Copyright (c) Microsoft Corporation.
-- `@types/node` 22.20.5: Copyright (c) Microsoft Corporation.
+- `@types/node` 22.20.7: Copyright (c) Microsoft Corporation.
 - `@types/trusted-types` 2.0.7: Copyright (c) Microsoft Corporation.
 - `@types/wicg-file-system-access` 2020.9.8: Copyright (c) Microsoft Corporation.
 - `@upsetjs/venn.js` 2.0.0: Copyright (c) 2013 Ben Frederickson; Copyright (c) 2021 Samuel Gratzl
@@ -669,7 +664,6 @@ license file; its license is the one in its `package.json`.
 - `call-bound` 1.0.4: Copyright (c) 2024 Jordan Harband
 - `chalk` 5.6.2: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 - `chmodrp` 1.0.2: Copyright (c) Leon Si <contact@leonzalion.com> (https://leonzalion.com)
-- `chownr` 3.0.0: copyright in it.
 - `ci-info` 4.5.0: Copyright (c) 2016 Thomas Watson Steen
 - `cli-cursor` 5.0.0: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 - `cli-spinners` 2.9.2: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
@@ -691,7 +685,7 @@ license file; its license is the one in its `package.json`.
 - `cors` 2.8.6: Copyright (c) 2013 Troy Goode <troygoode@gmail.com>
 - `cose-base` 1.0.3: Copyright (c) 2019 - present, iVis@Bilkent.
 - `cose-base` 2.2.0: Copyright (c) 2019 - present, iVis@Bilkent.
-- `cross-spawn` 7.0.6: Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio>
+- `cross-spawn` 7.1.2: Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio>
 - `css-select` 7.0.0: Copyright (c) Felix Böhm
 - `css-what` 8.0.0: Copyright (c) Felix Böhm
 - `culori` 4.0.2: Copyright (c) 2018 Dan Burzo
@@ -739,7 +733,7 @@ license file; its license is the one in its `package.json`.
 - `deep-extend` 0.6.0: Copyright (c) 2013-2018, Viacheslav Lotsmanov
 - `delaunator` 5.1.0: Copyright (c) 2026, Mapbox
 - `depd` 2.0.0: Copyright (c) 2014-2018 Douglas Christopher Wilson
-- `dom-serializer` 3.1.1: Copyright © 2022 The Cheerio contributors
+- `dom-serializer` 3.2.0: Copyright © 2022 The Cheerio contributors
 - `domelementtype` 3.0.0: Copyright (c) Felix Böhm
 - `domhandler` 6.0.1: Copyright (c) Felix Böhm
 - `domutils` 4.0.2: Copyright (c) Felix Böhm
@@ -750,6 +744,7 @@ license file; its license is the one in its `package.json`.
 - `emoji-regex` 10.6.0: Copyright Mathias Bynens <https://mathiasbynens.be/>
 - `encodeurl` 2.0.2: Copyright (c) 2016 Douglas Christopher Wilson
 - `entities` 8.1.0: Copyright (c) Felix Böhm
+- `entities` 9.0.0: Copyright (c) Felix Böhm
 - `env-var` 7.5.0: Copyright (c) 2016, 2024 Evan Shortiss
 - `es-define-property` 1.0.1: Copyright (c) 2024 Jordan Harband
 - `es-errors` 1.3.0: Copyright (c) 2024 Jordan Harband
@@ -822,26 +817,24 @@ license file; its license is the one in its `package.json`.
 - `lodash.debounce` 4.0.8: Copyright jQuery Foundation and other contributors <https://jquery.org/>; Copyright and related rights for sample code are waived via CC0. Sample
 - `log-symbols` 7.0.1: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 - `lowdb` 7.0.1: Copyright (c) 2021 typicode
-- `lucide-react` 1.74.0: Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis
+- `lucide-react` 1.87.0: Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis
 - `marked` 16.4.2: Copyright (c) 2018+, MarkedJS (https://github.com/markedjs/); Copyright (c) 2011-2018, Christopher Jeffrey (https://github.com/chjj/); Copyright © 2004, John Gruber
 - `math-intrinsics` 1.1.0: Copyright (c) 2024 ECMAScript Shims
 - `media-typer` 1.1.1: Copyright (c) 2014-2017 Douglas Christopher Wilson
 - `merge-descriptors` 2.0.0: Copyright (c) Jonathan Ong <me@jongleberry.com>; Copyright (c) Douglas Christopher Wilson <doug@somethingdoug.com>; Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
-- `mermaid` 12.3.0: Copyright (c) 2014 - 2022 Knut Sveidqvist
+- `mermaid` 12.4.1: Copyright (c) 2014 - 2022 Knut Sveidqvist
 - `mime-db` 1.54.0: Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2015-2022 Douglas Christopher Wilson <doug@somethingdoug.com>
 - `mime-types` 3.0.2: Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com>
 - `mimic-function` 5.0.1: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
-- `minipass` 7.1.3: copyright in it.
-- `minizlib` 3.1.0: Copyright (c) 2017-2023 Isaac Z. Schlueter and Contributors; Copyright (c) 2017-2023 Node.js contributors. All rights reserved.; Copyright (c) 2017-2023 Joyent, Inc. and other Node contributors. All rights reserved.
 - `mitt` 3.0.1: Copyright (c) 2021 Jason Miller
-- `modern-tar` 0.8.6: Copyright (c) 2025 Ayuhito
+- `modern-tar` 0.8.7: Copyright (c) 2025 Ayuhito
 - `mp4-muxer` 5.2.2: Copyright (c) 2023 Vanilagy
 - `ms` 2.1.3: Copyright (c) 2020 Vercel, Inc.
 - `nanoid` 5.1.16: Copyright 2017 Andrey Sitnik <andrey@sitnik.es>
 - `negotiator` 1.1.0: Copyright (c) 2012-2014 Federico Romero; Copyright (c) 2012-2014 Isaac Z. Schlueter; Copyright (c) 2014-2015 Douglas Christopher Wilson
 - `node-addon-api` 8.9.2: Copyright (c) 2017 [Node.js API collaborators](https://github.com/nodejs/node-addon-api#collaborators)
 - `node-api-headers` 1.9.0: Copyright (c) 2021 Node.js
-- `node-llama-cpp` 3.22.3: Copyright (c) 2023 Gilad S.
+- `node-llama-cpp` 3.22.4: Copyright (c) 2023 Gilad S.
 - `nth-check` 3.0.1: Copyright (c) Felix Böhm
 - `object-assign` 4.1.1: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 - `object-inspect` 1.13.4: Copyright (c) 2013 James Halliday
@@ -852,7 +845,7 @@ license file; its license is the one in its `package.json`.
 - `ora` 9.4.1: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 - `package-manager-detector` 1.9.0: Copyright (c) 2020-PRESENT Anthony Fu <https://github.com/antfu>
 - `pako` 1.0.11: Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn
-- `paper` 0.16.0: Copyright (c) 2011 - 2020, Jürg Lehni & Jonathan Puckey
+- `paper` 0.17.0: Copyright (c) 2011 - 2020, Jürg Lehni & Jonathan Puckey
 - `parse-ms` 3.0.0: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 - `parse-ms` 4.0.0: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 - `parseurl` 1.3.3: Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2014-2017 Douglas Christopher Wilson <doug@somethingdoug.com>
@@ -920,13 +913,13 @@ license file; its license is the one in its `package.json`.
 - `strip-json-comments` 2.0.1: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 - `stylis` 4.4.0: Copyright (c) 2016-present Sultan Tarimo
 - `tailwindcss` 4.3.5: Copyright (c) Tailwind Labs, Inc.
-- `tar` 7.5.23: copyright in it.
+- `tar` 8.1.3: copyright in it.
 - `tinyexec` 1.3.1: Copyright (c) 2024 Tinylibs
 - `toidentifier` 1.0.1: Copyright (c) 2016 Douglas Christopher Wilson <doug@somethingdoug.com>
 - `ts-dedent` 2.3.0: Copyright (c) 2018 Tamino Martinius
 - `tslib` 1.14.1: Copyright (c) Microsoft Corporation.
 - `type-is` 2.1.0: Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>
-- `typed-query-selector` 2.12.3: Copyright (c) 2020-present Pig Fang
+- `typed-query-selector` 2.12.4: Copyright (c) 2020-present Pig Fang
 - `undici-types` 6.21.0: Copyright (c) Matteo Collina and Undici contributors
 - `universalify` 2.0.1: Copyright (c) 2017, Ryan Zimmerman <opensrc@ryanzim.com>
 - `unpipe` 1.0.0: Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com>
@@ -942,11 +935,10 @@ license file; its license is the one in its `package.json`.
 - `wrap-ansi` 7.0.0: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 - `wrap-ansi` 9.0.2: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 - `wrappy` 1.0.2: Copyright (c) Isaac Z. Schlueter and Contributors
-- `ws` 8.23.0: Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>; Copyright (c) 2013 Arnout Kazemier and contributors; Copyright (c) 2016 Luigi Pinca and contributors
+- `ws` 8.23.1: Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>; Copyright (c) 2013 Arnout Kazemier and contributors; Copyright (c) 2016 Luigi Pinca and contributors
 - `y-protocols` 1.0.7: Copyright (c) 2019 Kevin Jahns <kevin.jahns@protonmail.com>.
 - `y-websocket` 3.1.0: Copyright (c) 2025 Kevin Jahns <kevin.jahns@protonmail.com>.
 - `y18n` 5.0.8: Copyright (c) 2015, Contributors
-- `yallist` 5.0.0: copyright in it.
 - `yaml` 2.9.1: Copyright Eemeli Aro <eemeli@gmail.com>
 - `yargs` 17.7.3: Copyright 2010 James Halliday (mail@substack.net); Modified work Copyright 2014 Contributors (ben@npmjs.com)
 - `yargs` 18.2.0: Copyright 2010 James Halliday (mail@substack.net); Modified work Copyright 2014 Contributors (ben@npmjs.com)
@@ -958,13 +950,13 @@ license file; its license is the one in its `package.json`.
 - `zod-to-json-schema` 3.25.2: Copyright (c) 2020, Stefan Terdell
 - `zustand` 5.1.0: Copyright (c) 2019 Paul Henschel
 
-No license file in the package: `@fugood/node-whisper-wasm` 1.1.3 (MIT), `@puppeteer/browsers` 3.2.7 (Apache-2.0), `@reflink/reflink` 0.1.19 (MIT), `guid-typescript` 1.0.9 (ISC), `https` 1.0.0 (ISC), `isarray` 1.0.0 (MIT), `onnxruntime-common` 1.31.1 (MIT), `onnxruntime-web` 1.31.1 (MIT), `puppeteer-core` 25.18.1 (Apache-2.0), `sherpa-onnx-node` 2.0.1 (Apache-2.0).
+No license file in the package: `@fugood/node-whisper-wasm` 1.1.3 (MIT), `@puppeteer/browsers` 3.3.1 (Apache-2.0), `@reflink/reflink` 0.1.19 (MIT), `guid-typescript` 1.0.9 (ISC), `https` 1.0.0 (ISC), `isarray` 1.0.0 (MIT), `onnxruntime-common` 1.31.1 (MIT), `onnxruntime-web` 1.31.1 (MIT), `puppeteer-core` 26.0.0 (Apache-2.0), `sherpa-onnx-node` 2.0.3 (Apache-2.0).
 
 ## NOTICE files
 
 Apache-2.0 asks that a NOTICE file a package ships is passed on. These are their texts.
 
-### @paper-design/shaders 0.0.82, NOTICE
+### @paper-design/shaders 0.0.84, NOTICE
 
 ```text
 Paper Shaders
@@ -974,7 +966,7 @@ Powered by Paper Shaders:
 https://shaders.paper.design
 ```
 
-### @paper-design/shaders-react 0.0.82, NOTICE
+### @paper-design/shaders-react 0.0.84, NOTICE
 
 ```text
 Paper Shaders
@@ -1812,7 +1804,7 @@ copy of the Program in return for a fee.
 
 ### (MPL-2.0 OR Apache-2.0)
 
-From `dompurify 3.4.17`, file `LICENSE`.
+From `dompurify 3.5.1`, file `LICENSE`.
 
 ```text
 Apache License
@@ -2247,17 +2239,9 @@ Apache License
 
 ### BlueOak-1.0.0
 
-From `chownr 3.0.0`, file `LICENSE.md`.
+From `graceful-fs 4.2.12`, file `LICENSE.md`.
 
 ```text
-All packages under `src/` are licensed according to the terms in
-their respective `LICENSE` or `LICENSE.md` files.
-
-The remainder of this project is licensed under the Blue Oak
-Model License, as follows:
-
------
-
 # Blue Oak Model License
 
 Version 1.0.0
@@ -3447,12 +3431,10 @@ Public License instead of this License.  But first, please read
 
 ### ISC
 
-From `@isaacs/fs-minipass 4.0.1`, file `LICENSE`.
+From `boolbase 2.0.0`, file `LICENSE`.
 
 ```text
-The ISC License
-
-Copyright (c) Isaac Z. Schlueter and Contributors
+Copyright (c) 2014-2015, Felix Boehm <me@feedic.com>
 
 Permission to use, copy, modify, and/or distribute this software for any
 purpose with or without fee is hereby granted, provided that the above
@@ -3463,8 +3445,8 @@ WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
 MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
 ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
 WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
 ### MIT

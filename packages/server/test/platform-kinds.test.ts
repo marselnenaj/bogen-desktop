@@ -31,7 +31,7 @@ describe('kinds of project per computer', () => {
     const other = kindPlatform(kindHost('linux', false));
     expect(other).toMatchObject({ host: 'other', themes: null, foreign: [] });
     expect(other.native).toEqual(PROJECT_TYPES.map((k) => k.type));
-    expect(kindHost('win32', false)).toBe('other');
+    expect(kindHost('win32', false)).toBe('windows');
   });
 
   it('a synced Omarchy theme on a Mac stays listed apart, keeps its kind, and is never offered to make', () => {
@@ -92,7 +92,7 @@ describe('GET /api/platform', () => {
     const h = await startServer();
     try {
       expect(serverKindHost(h.server, 'darwin')).toBe('macos');
-      expect(serverKindHost(h.server, 'win32')).toBe('other');
+      expect(serverKindHost(h.server, 'win32')).toBe('windows');
     } finally {
       await h.cleanup();
     }

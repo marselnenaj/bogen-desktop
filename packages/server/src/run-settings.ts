@@ -1,5 +1,6 @@
 import { MAX_PARALLEL_RUNS } from '@bogen/core';
 import { execFile } from 'node:child_process';
+import { planCommand } from './win-exec.ts';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { EFFORT_ID, MODEL_ID, RUNNER_IDS, RUNNERS, isRunnerId, type RunnerId, type RunSize, type RunSizeVerdict } from '@bogen/core';
@@ -58,7 +59,14 @@ export interface CommandEnv { env: () => NodeJS.ProcessEnv }
 
 function output(command: string, args: string[], env: NodeJS.ProcessEnv, timeout: number): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = execFile(command, args, { timeout, env, maxBuffer: 8 * 1024 * 1024 }, (err, stdout) => (err ? reject(err) : resolve(stdout)));
+    let plan;
+    try {
+      plan = planCommand(command, args, env);
+    } catch (e) {
+      reject(e as Error);
+      return;
+    }
+    const child = execFile(plan.file, plan.args, { timeout, env, maxBuffer: 8 * 1024 * 1024, windowsHide: true }, (err, stdout) => (err ? reject(err) : resolve(stdout)));
     // A stand-in, or a future CLI, may wait for input it will never get.
     child.stdin?.end();
   });

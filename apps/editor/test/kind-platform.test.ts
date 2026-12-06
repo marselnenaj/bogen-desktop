@@ -38,6 +38,17 @@ describe('Home\'s kinds per computer', () => {
     expect(list(kindPlatform('omarchy'), [])).not.toContain('kind-elsewhere');
   });
 
+  it('Windows lists no Mac or Omarchy kind of its own, and synced theme files apart while they exist', () => {
+    const empty = kinds(list(kindPlatform('windows'), [file('a', 'design')]));
+    expect(empty).toEqual(['', 'website', 'app', 'app/ios', 'app/android', 'app/desktop', 'brand', 'design']);
+    const html = list(kindPlatform('windows'), [file('a', 'design'), file('dusk', 'mac-theme', ['desktop']), file('ember', 'omarchy-theme', ['desktop'])]);
+    const apart = html.slice(html.indexOf('kind-elsewhere'));
+    expect(html).toContain('data-testid="kind-elsewhere"');
+    expect(kinds(apart)).toEqual(expect.arrayContaining(['mac-theme', 'omarchy-theme']));
+    expect(kinds(html.slice(0, html.indexOf('kind-elsewhere')))).not.toContain('mac-theme');
+    expect(fromAnswer({ host: 'windows' })).toEqual(kindPlatform('windows'));
+  });
+
   it('while the platform is not known, nothing system-specific is listed empty', () => {
     const shown = kinds(list(PENDING_KIND_PLATFORM, [file('a', 'design')]));
     expect(shown).toEqual(['', 'website', 'app', 'app/ios', 'app/android', 'app/desktop', 'brand', 'design']);

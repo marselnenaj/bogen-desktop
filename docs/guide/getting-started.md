@@ -21,7 +21,7 @@ This release targets **Omarchy desktop on Arch Linux**. The phone is a companion
 
 ### Availability
 
-The [README](../../README.md#build-on-a-mac) has the install command for the published package. To run Bogen from source instead, use a checkout.
+The [README](../../README.md#quickstart) has the install command for the published package. To run Bogen from source instead, use a checkout.
 
 ### From a checkout
 
@@ -103,8 +103,8 @@ are made up. Your agent finds the same examples with `template_list` and makes o
 
 ## 4. Connect your agent
 
-In Bogen for macOS, use **Settings › Agents** (Connect Claude Code, Codex or OpenCode); see
-[Agents](agents.md#connect-a-client). Elsewhere the install script ends with this step. To run it again,
+In Bogen for macOS and Bogen for Windows, use **Settings › Agents** (Connect Claude Code, Codex or OpenCode); see
+[Agents](agents.md#connect-a-client). On Omarchy the install script ends with this step. To run it again,
 for instance after installing another agent:
 
 ```sh

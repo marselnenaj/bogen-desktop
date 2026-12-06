@@ -1,4 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { signalTree } from './process-tree.ts';
+import { planCommand } from './win-exec.ts';
 import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -147,7 +149,8 @@ export function runReviewer(prompt: string, images: { mime: string; data: Buffer
     const mcp = join(dir, 'mcp.json');
     await writeFile(mcp, '{"mcpServers":{}}', { mode: 0o600 });
     if (cancelled) throw new Error('Stopped.');
-    child = spawn(opts.command ?? 'claude', [
+    // On Windows the CLI is found without a shell, an npm shim run as node <script> (win-exec.ts).
+    const plan = planCommand(opts.command ?? 'claude', [
       '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose',
       // Partial messages say when the reviewer stops looking and starts writing, for the person waiting.
       ...(opts.onStream ? ['--include-partial-messages'] : []),
@@ -157,7 +160,8 @@ export function runReviewer(prompt: string, images: { mime: string; data: Buffer
       '--system-prompt', REVIEW_SYSTEM_PROMPT,
       '--model', opts.model,
       ...(opts.effort ? ['--effort', opts.effort] : []),
-    ], { cwd: dir, env: childEnv(), stdio: ['pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
+    ], childEnv());
+    child = spawn(plan.file, plan.args, { cwd: dir, env: childEnv(), stdio: ['pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32', windowsHide: true });
     const proc = child;
     let err = '';
     proc.stderr?.on('data', (d: Buffer) => { err = (err + d.toString()).slice(-2000); });
@@ -204,7 +208,9 @@ export function runReviewer(prompt: string, images: { mime: string; data: Buffer
 }
 
 function kill(child: ChildProcess): void {
-  try { if (child.pid && process.platform !== 'win32') process.kill(-child.pid, 'SIGTERM'); else child.kill('SIGTERM'); } catch { child.kill('SIGTERM'); }
+  // Windows has no process group: taskkill /T ends the reviewer with what it started (a shim's node and the CLI).
+  if (process.platform === 'win32') { void signalTree(child.pid, 'SIGKILL', { owned: 'tree' }); return; }
+  try { if (child.pid) process.kill(-child.pid, 'SIGTERM'); else child.kill('SIGTERM'); } catch { child.kill('SIGTERM'); }
 }
 
 export interface CritiqueStatus { state: 'ready' | 'missing'; command?: string }

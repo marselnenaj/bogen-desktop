@@ -1,0 +1,140 @@
+# Bogen for Windows: one bounded validation run on a GitHub-hosted Windows runner, for every change that reaches the
+# Windows app (its own folder, the engine, the lockfiles, this workflow), and by hand.
+#
+# It builds, tests natively, packages an UNSIGNED DEVELOPMENT app and installer, installs, runs, updates and uninstalls
+# it on the runner's own disposable profile, and uploads the installer as a short-lived artifact. It never signs for
+# distribution, releases or publishes anything, and uses no secrets; windows-release.yml builds the public download. Steps and what each proves are in
+# docs/windows/building.md. Actions are pinned to commit SHAs (the same as macos.yml); runtimes are fetched --frozen
+# against the hashes pinned in apps/windows/runtime.json; Electron's zip is checked against the electron package's
+# checksums.json; electron-builder checks the NSIS tools it downloads against the hashes built into it.
+
+name: Windows validation
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - apps/windows/**
+      - packages/**
+      - apps/editor/**
+      - scripts/shipped-packages.mjs
+      - package-lock.json
+      - .github/workflows/windows.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/windows/**
+      - packages/**
+      - apps/editor/**
+      - scripts/shipped-packages.mjs
+      - package-lock.json
+      - .github/workflows/windows.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    # A specific image rather than windows-latest, so a silent image change cannot change what passed.
+    runs-on: windows-2025
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      BOGEN_UPDATE_CHECK: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Toolchain
+        run: |
+          [System.Environment]::OSVersion.VersionString
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          node --version
+          npm --version
+          & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property displayName
+
+      - name: Install (repository)
+        run: npm ci --no-audit --no-fund
+
+      # No install scripts: Electron's binary is fetched by @electron/packager (checksummed), esbuild works from its
+      # platform package, and electron-winstaller's script serves a Squirrel target Bogen does not use.
+      - name: Install (Windows app)
+        working-directory: apps/windows
+        run: npm ci --no-audit --no-fund --ignore-scripts
+
+      - name: Build the Job Object helper (MSVC, /W4 /WX, CFG, ASLR, DEP)
+        working-directory: apps/windows
+        run: node scripts/build-native.mjs
+
+      - name: Fetch pinned runtimes (Node, headless shell; versions and hashes in runtime.json) and verify them
+        working-directory: apps/windows
+        run: node scripts/fetch-runtime.mjs --arch x64 --frozen
+
+      - name: Typecheck
+        run: |
+          npm run typecheck
+          npx tsc -p apps/windows/tsconfig.json
+
+      # Targeted, Windows-relevant gates only. Agent CLIs are offline npm-style .cmd stand-ins first on PATH (they also
+      # exercise the shim path that never goes through cmd.exe), so nothing starts a real claude or codex or reaches a
+      # model provider. The Job Object cases run against the helper built above. Renders use the pinned headless shell
+      # with its sandbox on. The broader server suites assume POSIX in places and are not claimed here.
+      - name: Native tests (Job Object, backend lifecycle, launcher, app units, Windows exec, platform kinds)
+        run: |
+          $env:Path = "$PWD\apps\windows\test\fixtures\offline-bin;$env:Path"
+          $env:BOGEN_JOB_HELPER_UNDER_TEST = "$PWD\apps\windows\out\native\bogen-job.exe"
+          $env:BOGEN_BROWSER = "$PWD\apps\windows\vendor\x64\runtime\headless-shell\chrome-headless-shell.exe"
+          $env:BOGEN_NO_SANDBOX = '0'
+          npx vitest run apps/windows packages/server/test/windows-platform.test.ts `
+            packages/server/test/windows-platform-kinds.test.ts packages/server/test/platform-kinds.test.ts `
+            packages/server/test/windows-runner-probe.test.ts `
+            apps/editor/test/kind-platform.test.ts packages/core
+
+      - name: Build server and editor
+        run: npm run build
+
+      - name: Package the unsigned development app
+        working-directory: apps/windows
+        run: node scripts/package.mjs --arch x64
+
+      - name: Installer and portable zip (unsigned development)
+        working-directory: apps/windows
+        run: node scripts/installer.mjs --arch x64
+
+      # Structure, fuses, runtimes; the packaged app with an isolated profile: anonymous requests refused, editor,
+      # render, its own MCP, kill and --quit leave nothing; then, on this disposable runner only, install, run, update
+      # over the running app, uninstall, and the real %LOCALAPPDATA%\Bogen marker kept byte for byte.
+      - name: Verify the app and the installer natively
+        working-directory: apps/windows
+        run: |
+          $setup = Get-ChildItem release\dev\x64\installer\Bogen-Setup-*-x64-unsigned-dev.exe | Select-Object -First 1
+          node scripts/verify-app.mjs --app release\dev\x64\Bogen-win32-x64 --installer $setup.FullName --disposable-ci
+
+      - name: Sizes and hashes for the record
+        if: always()
+        working-directory: apps/windows
+        run: |
+          Get-ChildItem release\dev\x64\installer -ErrorAction SilentlyContinue | Format-Table Name, Length
+          Get-Content release\dev\x64\installer\SHA256SUMS.txt -ErrorAction SilentlyContinue
+          Get-FileHash vendor\cache\*.zip -Algorithm SHA256 -ErrorAction SilentlyContinue | Format-Table Hash, Path
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bogen-windows-dev-unsigned
+          path: |
+            apps/windows/release/dev/x64/installer/Bogen-Setup-*-unsigned-dev.exe
+            apps/windows/release/dev/x64/installer/Bogen-*-portable-unsigned-dev.zip
+            apps/windows/release/dev/x64/installer/SHA256SUMS.txt
+          retention-days: 5
+          if-no-files-found: error

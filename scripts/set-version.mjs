@@ -4,14 +4,18 @@
 //   npm run version:set -- 0.2.0     # writes 0.2.0 everywhere
 //   node scripts/set-version.mjs --check
 //
-// The files: the five package.json files, both package-lock.json files, the Omarchy plugin's manifest, the Arch PKGBUILD (its
+// The files: the package.json files, the package-lock.json files (the desktop apps' too, where this tree has
+// apps/macos or apps/windows), the Omarchy plugin's manifest, the Arch PKGBUILD (its
 // pkgrel goes back to 1 and its checksum to SKIP until scripts/release.mjs fills it in), and the README's badge. The
 // changelog gets its section by hand, since only a person can say what is in it.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PACKAGES = ['package.json', 'packages/core/package.json', 'packages/server/package.json', 'apps/editor/package.json', 'apps/macos/package.json'];
+const PACKAGES = ['package.json', 'packages/core/package.json', 'packages/server/package.json', 'apps/editor/package.json'];
+/** The desktop apps, each with a package.json and a lockfile of its own. The engine repository has none of them. */
+const DESKTOP_APPS = ['apps/macos', 'apps/windows'];
+const desktopApps = (root) => DESKTOP_APPS.filter((dir) => existsSync(join(root, dir, 'package.json')));
 const LOCK_ENTRIES = ['', 'packages/core', 'packages/server', 'apps/editor'];
 const MANIFEST = 'integrations/omarchy/plugin/manifest.json';
 const PKGBUILD = 'integrations/arch/PKGBUILD';
@@ -23,12 +27,15 @@ export function versions(root) {
   const read = (file) => readFileSync(join(root, file), 'utf8');
   const found = {};
   for (const file of PACKAGES) found[file] = JSON.parse(read(file)).version;
+  for (const dir of desktopApps(root)) {
+    found[`${dir}/package.json`] = JSON.parse(read(`${dir}/package.json`)).version;
+    const appLock = JSON.parse(read(`${dir}/package-lock.json`));
+    found[`${dir}/package-lock.json`] = appLock.version;
+    found[`${dir}/package-lock.json (root)`] = appLock.packages['']?.version;
+  }
   const lock = JSON.parse(read('package-lock.json'));
   found['package-lock.json'] = lock.version;
   for (const entry of LOCK_ENTRIES) found[`package-lock.json ${entry || '(root)'}`] = lock.packages[entry]?.version;
-  const macLock = JSON.parse(read('apps/macos/package-lock.json'));
-  found['apps/macos/package-lock.json'] = macLock.version;
-  found['apps/macos/package-lock.json (root)'] = macLock.packages['']?.version;
   found[MANIFEST] = JSON.parse(read(MANIFEST)).version;
   found[PKGBUILD] = /^pkgver=(.*)$/m.exec(read(PKGBUILD))?.[1];
   found[README] = /badge\/version-([^-"]+(?:--[^-"]+)*)-[0-9a-f]{6}/.exec(read(README))?.[1]?.replace(/--/g, '-');
@@ -59,10 +66,13 @@ export function setVersion(root, version) {
     lock.version = version;
     for (const entry of LOCK_ENTRIES) if (lock.packages[entry]) lock.packages[entry].version = version;
   });
-  json('apps/macos/package-lock.json', (lock) => {
-    lock.version = version;
-    lock.packages[''].version = version;
-  });
+  for (const dir of desktopApps(root)) {
+    edit(`${dir}/package.json`, (text) => text.replace(/^(\s*"version":\s*")[^"]*(")/m, `$1${version}$2`));
+    json(`${dir}/package-lock.json`, (lock) => {
+      lock.version = version;
+      lock.packages[''].version = version;
+    });
+  }
   edit(MANIFEST, (text) => text.replace(/^(\s*"version":\s*")[^"]*(")/m, `$1${version}$2`));
   edit(PKGBUILD, (text) => text.replace(/^pkgver=.*$/m, `pkgver=${version}`).replace(/^pkgrel=.*$/m, 'pkgrel=1').replace(/^sha256sums=.*$/m, "sha256sums=('SKIP')"));
   // Shields.io writes a dash in a badge as two.

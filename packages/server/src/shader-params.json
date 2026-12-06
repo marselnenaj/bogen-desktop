@@ -3727,7 +3727,7 @@
     "default": 0,
     "range": [
      0,
-     1
+     0.5
     ]
    }
   },
@@ -3852,7 +3852,7 @@
     "default": 8,
     "range": [
      2,
-     10
+     8
     ]
    },
    "radius": {
@@ -3876,7 +3876,7 @@
     "default": 0.7,
     "range": [
      0.7,
-     4
+     2
     ]
    }
   },
@@ -3990,8 +3990,8 @@
     "kind": "number",
     "default": 0.5,
     "range": [
-     0.5,
-     0.75
+     0.28,
+     0.5
     ]
    },
    "strokeTaper": {
@@ -4020,9 +4020,9 @@
    },
    "noiseFrequency": {
     "kind": "number",
-    "default": 0,
+    "default": 0.3,
     "range": [
-     0,
+     0.25,
      0.33
     ]
    },
@@ -4200,10 +4200,10 @@
    },
    "mixing": {
     "kind": "number",
-    "default": 0.93,
+    "default": 0.69,
     "range": [
-     0,
-     0.93
+     0.2,
+     0.69
     ]
    },
    "grainMixer": {
@@ -4847,7 +4847,7 @@
     "default": 1,
     "range": [
      0,
-     1.5
+     1
     ]
    },
    "distortion": {

@@ -15,6 +15,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { freemem } from 'node:os';
 
 export type MemoryLevel = 'ok' | 'low' | 'critical';
 
@@ -107,6 +108,9 @@ export function readDarwinMemory(run: (file: string, args: string[]) => string =
 /** Reads the three numbers from files; tests point it at their own. On macOS without test sources, asks the kernel. */
 export function readMemory(sources: MemorySources = {}, platform: NodeJS.Platform = process.platform): MemoryReading {
   if (platform === 'darwin' && !Object.keys(sources).length) return readDarwinMemory();
+  // Windows: os.freemem() is GlobalMemoryStatusEx's available physical memory (libuv), which is what Task Manager
+  // calls Available. There is no pressure stall figure, so the thresholds on available memory decide alone.
+  if (platform === 'win32' && !Object.keys(sources).length) return { available: freemem() };
   const s = { ...SYSTEM, ...sources };
   const out: MemoryReading = {};
   const meminfo = read(s.meminfo);

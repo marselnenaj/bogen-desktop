@@ -8,6 +8,7 @@ import {
 import { themeProjects } from '../theme-projects.ts';
 import { fileIdArg, type ToolContext, type ToolDefiner } from './kit.ts';
 import { OMARCHY_THEME_KIND, themeCreateGuard } from './tools-files.ts';
+import { refuseForeignThemeCreation } from '../kind-host.ts';
 
 /** What counts as a finished portrait composition, said to every agent that lists them. */
 const DONE_MEANS = 'artwork (a picture of exactly this ratio) or composed (layers someone made for this shape). The quiet placeholder and the palette arcs of older files are needs-design however they are recoloured; never report a theme\'s portrait as done while list says needs-design, mismatch, unverified or missing.';
@@ -51,7 +52,7 @@ export function registerOmarchyTools(define: ToolDefiner): void {
     onThisMachine(ctx);
     const out = await createThemeFile(ctx.app, themeEnv(ctx.app), {
       ...(file_id ? { fileId: file_id } : {}), ...(from ? { from } : {}), ...(name ? { name } : {}), target, ...(profile ? { profile } : {}),
-      newProject: new_project || copy, beforeCreate: themeCreateGuard(ctx, OMARCHY_THEME_KIND, new_project || copy), origin: `agent:${ctx.agent}`,
+      newProject: new_project || copy, beforeCreate: () => { refuseForeignThemeCreation(ctx.app, 'omarchy-theme'); themeCreateGuard(ctx, OMARCHY_THEME_KIND, new_project || copy)(); }, origin: `agent:${ctx.agent}`,
     });
     if (isThemeChoice(out)) return out;
     // The session works in this file from now on, reused or new: a following call without file_id goes here.

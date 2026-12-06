@@ -29,10 +29,31 @@ async function macFonts(): Promise<string[]> {
   }
 }
 
-/** Family names the system knows, through fontconfig or on a Mac through `system_profiler`. */
+/**
+ * Windows: the installed families as .NET lists them (machine-wide and per-user fonts), through Windows PowerShell
+ * 5.1 by its absolute path. A fixed command with no input from anyone: nothing is interpolated into it.
+ */
+async function windowsFonts(): Promise<string[]> {
+  const root = process.env.SystemRoot ?? process.env.windir ?? 'C:\\Windows';
+  const powershell = `${root}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`;
+  const script = 'Add-Type -AssemblyName System.Drawing; (New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name }';
+  try {
+    const { stdout } = await run(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], { timeout: 30_000, maxBuffer: 16 * 1024 * 1024, windowsHide: true });
+    return [...new Set(stdout.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('.')))].sort((a, b) => a.localeCompare(b));
+  } catch {
+    return [];
+  }
+}
+
+/** Family names the system knows, through fontconfig, on a Mac through `system_profiler`, on Windows through .NET. */
 export async function localFonts(): Promise<string[]> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.fonts;
   let fonts: string[] = [];
+  if (process.platform === 'win32') {
+    fonts = await windowsFonts();
+    cache = { at: Date.now(), fonts };
+    return fonts;
+  }
   try {
     const { stdout } = await run('fc-list', [':', 'family'], { timeout: 10_000, maxBuffer: 16 * 1024 * 1024 });
     const names = new Set<string>();

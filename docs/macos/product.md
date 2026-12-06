@@ -4,7 +4,7 @@
 
 - Bogen for macOS is free, like Bogen for Omarchy. There is nothing to buy, no account, no activation and nothing
   locked. Every feature works.
-- The source is public at [github.com/marselnenaj/bogen-macos](https://github.com/marselnenaj/bogen-macos).
+- The source is public at [github.com/marselnenaj/bogen-desktop](https://github.com/marselnenaj/bogen-desktop).
 - Distribution: direct download, Developer ID signed and notarized, with the app's own signed updater
   ([distribution](distribution.md)).
 - People use their own agents and their own plans (Claude Code, Codex, OpenCode). Bogen includes no model access
