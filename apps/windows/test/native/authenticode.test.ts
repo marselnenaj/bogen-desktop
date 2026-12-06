@@ -20,7 +20,7 @@ const WINDOWS = process.platform === 'win32';
 const helper = process.env.BOGEN_JOB_HELPER_UNDER_TEST ?? '';
 const scratch = WINDOWS ? mkdtempSync(join(tmpdir(), 'bogen sig ')) : '';
 afterAll(() => {
-  if (scratch) rmSync(scratch, { recursive: true, force: true });
+  if (scratch) rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 describe.runIf(WINDOWS)('Authenticode through Windows PowerShell 5.1 (native)', () => {

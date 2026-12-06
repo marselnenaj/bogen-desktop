@@ -133,7 +133,7 @@ afterEach(async () => {
   for (const s of servers.splice(0)) await new Promise((r) => s.close(r));
   for (const pid of started) if (alive(pid)) process.kill(pid, 'SIGKILL');
   started.clear();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 describe('the Windows backend supervisor (real processes)', () => {

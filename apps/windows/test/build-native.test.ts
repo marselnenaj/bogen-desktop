@@ -47,7 +47,7 @@ describe('reading the MSVC environment (build only)', () => {
       expect(out).toMatch(/^BOGEN_VCVARS_PROBE=from vcvars64\r?$/m);
       expect(out).not.toContain('this line must be hidden');
     } finally {
-      rmSync(root, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     }
   });
 });

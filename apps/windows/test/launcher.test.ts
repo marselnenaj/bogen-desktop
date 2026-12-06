@@ -25,7 +25,7 @@ beforeEach(() => {
   writeFileSync(join(local, 'Bogen', 'session.key'), `${KEY}\n`);
 });
 
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
 
 function launch(args: string[], env: NodeJS.ProcessEnv): { argv: string[]; env: Record<string, string> } {
   const r = spawnSync(process.execPath, [join(resources, 'bin', 'bogen.cjs'), ...args], { encoding: 'utf8', env: { PATH: process.env.PATH, ...env } });

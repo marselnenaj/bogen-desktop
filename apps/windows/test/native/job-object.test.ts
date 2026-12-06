@@ -50,7 +50,7 @@ const started: number[] = [];
 afterEach(() => {
   // Leave nothing behind even if a case failed: end exactly the pids this test started, nothing by name.
   for (const pid of started.splice(0)) if (alive(pid)) spawnSync(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe'), ['/PID', String(pid), '/T', '/F'], { windowsHide: true });
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 function scratch(): string {
