@@ -158,7 +158,9 @@ function isolatedHome(port) {
 }
 
 function appEnv(local, port) {
-  const env = { ...process.env, Path: OFFLINE_PATH, BOGEN_APP_LOCALAPPDATA: local, BOGEN_PORT: String(port), BOGEN_NO_SANDBOX: '0' };
+  // LOCALAPPDATA itself points at the isolated folder, so every flavor (a public or signed build ignores the development
+  // override BOGEN_APP_LOCALAPPDATA) keeps out of the runner's real profile; the override stays for development builds.
+  const env = { ...process.env, Path: OFFLINE_PATH, LOCALAPPDATA: local, BOGEN_APP_LOCALAPPDATA: local, BOGEN_PORT: String(port), BOGEN_NO_SANDBOX: '0' };
   delete env.PATH;
   return env;
 }

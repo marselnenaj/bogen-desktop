@@ -17,7 +17,7 @@ This repository holds the desktop apps, Bogen for macOS (`apps/macos`) and Bogen
 ## Quickstart
 
 - **Mac:** download the DMG for Apple Silicon or Intel from [bogen.dev/mac](https://bogen.dev/mac) and drag Bogen to Applications. macOS 13 or later.
-- **Windows:** download the setup program from [bogen.dev/windows](https://bogen.dev/windows) and run it. Windows 10 22H2 or Windows 11, x64. It installs for your user only and asks for no administrator rights. The build is not Authenticode signed yet, so SmartScreen asks once: choose **More info**, then **Run anyway**. A Microsoft Store version is on its way.
+- **Windows:** download the setup program from [bogen.dev/windows](https://bogen.dev/windows) and run it. Windows 10 22H2 or Windows 11, x64. It installs for your user only and asks for no administrator rights. The build is not Authenticode signed yet, so SmartScreen asks once: choose **More info**, then **Run anyway**. Signing and a Microsoft Store version are planned.
 - **Omarchy:** see [Bogen for Omarchy](https://github.com/marselnenaj/bogen#quickstart).
 
 Then install and sign in to Claude Code, Codex or OpenCode, and connect it in **Settings › Agents**.
@@ -57,7 +57,7 @@ OpenCode supports canvas requests without image attachments, live projects or an
 
 **Mac.** Developer ID signed, notarized and stapled for Apple Silicon and Intel, with a signed in-app updater from `https://bogen.dev/updates/macos/`. Each signed build runs the app and update tests, signature and entitlement checks, Apple's notarization and Gatekeeper's assessment; the arm64 bundle also runs its server and makes a real render. Intel gets structural checks on the arm64 runner. The manual [smoke checks](docs/macos/smoke-checklist.md) remain open.
 
-**Windows.** Each build runs on a GitHub-hosted Windows runner: the Windows tests, the Job Object helper built with MSVC (Control Flow Guard, ASLR, DEP), the pinned runtimes checked by hash, then the packaged app itself (its server answers only with its key, it renders a design, its own MCP works, and quitting or killing it leaves nothing running) and the installer (install without elevation, update over the running app, uninstall keeping your designs). The public build is not Authenticode signed yet and has no updater of its own; signing through the SignPath Foundation and a Microsoft Store package are in progress. Real-hardware checks (display scaling, several monitors, a second account) are listed in the [Windows checklist](docs/windows/README.md#what-needs-a-real-windows-pc).
+**Windows.** Each build runs on a GitHub-hosted Windows runner: the Windows tests, the Job Object helper built with MSVC (Control Flow Guard, ASLR, DEP), the pinned runtimes checked by hash, then the packaged app itself (its server answers only with its key, it renders a design, its own MCP works, and quitting or killing it leaves nothing running) and the installer (install without elevation, update over the running app, uninstall keeping your designs). The public build is not Authenticode signed yet and has no updater of its own; signing through the SignPath Foundation and a Microsoft Store package are planned. Real-hardware checks (display scaling, several monitors, a second account) are listed in the [Windows checklist](docs/windows/README.md#what-needs-a-real-windows-pc).
 
 ## Build from source
 

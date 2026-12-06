@@ -59,7 +59,7 @@ jobs:
           $env:BOGEN_NO_SANDBOX = '0'
           npx vitest run apps/windows packages/server/test/windows-platform.test.ts `
             packages/server/test/windows-platform-kinds.test.ts packages/server/test/platform-kinds.test.ts `
-            packages/server/test/windows-runner-probe.test.ts apps/editor/test/kind-platform.test.ts packages/core
+            packages/server/test/windows-runner-probe.test.ts packages/server/test/windows-fonts.test.ts apps/editor/test/kind-platform.test.ts packages/core
 
       - name: Build, package and make the installer
         run: |

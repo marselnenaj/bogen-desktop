@@ -1,6 +1,6 @@
 # Code signing policy
 
-Free code signing for Bogen for Windows is provided by [SignPath.io](https://about.signpath.io/), certificate by the [SignPath Foundation](https://signpath.org/). Until that signing is in place, the Windows builds are not Authenticode signed; see [distribution](distribution.md).
+Bogen for Windows is to be signed through the free code signing [SignPath.io](https://about.signpath.io/) offers open source projects, with a certificate by the [SignPath Foundation](https://signpath.org/). Until that is in place, the Windows builds are not Authenticode signed; see [distribution](distribution.md). This page is the policy those signatures will follow.
 
 ## What gets signed
 

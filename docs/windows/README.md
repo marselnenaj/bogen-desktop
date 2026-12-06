@@ -2,7 +2,7 @@
 
 Bogen for Windows is the design canvas as a Windows desktop app. It uses the same editor, server and `.bogen` documents as Bogen on Omarchy and macOS, and your own coding agents draw with you.
 
-**Status: public, not Authenticode signed yet.** Download the setup program from [bogen.dev/windows](https://bogen.dev/windows) or the [GitHub release](https://github.com/marselnenaj/bogen/releases/latest). Every build runs the [Windows validation](../../.github/workflows/windows.yml) on a GitHub-hosted runner: the Windows tests, the packaged app (authenticated render and MCP, process cleanup) and the per-user install, update and uninstall with your designs kept. Signing through the SignPath Foundation and a Microsoft Store package are in progress ([distribution](distribution.md)). The [hardware checks](#what-needs-a-real-windows-pc) below have not been done on a real PC.
+**Status: public, not Authenticode signed yet.** Download the setup program from [bogen.dev/windows](https://bogen.dev/windows) or the [GitHub release](https://github.com/marselnenaj/bogen/releases/latest). Every build runs the [Windows validation](../../.github/workflows/windows.yml) on a GitHub-hosted runner: the Windows tests, the packaged app (authenticated render and MCP, process cleanup) and the per-user install, update and uninstall with your designs kept. Signing through the SignPath Foundation and a Microsoft Store package are planned ([distribution](distribution.md)). The [hardware checks](#what-needs-a-real-windows-pc) below have not been done on a real PC.
 
 | | |
 | --- | --- |

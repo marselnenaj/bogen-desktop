@@ -31,7 +31,7 @@ The portable zip is the same app folder without registration.
 
 ## Authenticode signing
 
-Signing needs a credential this repository must not contain. Two routes are being set up, both free for an open source project:
+Signing needs a credential this repository must not contain. Two routes are planned, both free for an open source project:
 
 - **SignPath Foundation** signs open source releases built in public CI. The certificate is issued to the SignPath Foundation, which then appears as the publisher. Its rules: the source in a public repository under an OSI-approved licence, the build fully automated from that source, MFA for everyone with access, and the note "Free code signing provided by SignPath.io, certificate by SignPath Foundation" with every signed release. See the [code signing policy](code-signing.md).
 - **Microsoft Store:** the Store signs the MSIX package it distributes and updates it. The package identity (name and publisher) comes from Partner Center; `installer.mjs --flavor store` takes it from `BOGEN_STORE_IDENTITY_NAME`, `BOGEN_STORE_PUBLISHER` and `BOGEN_STORE_PUBLISHER_NAME`.
