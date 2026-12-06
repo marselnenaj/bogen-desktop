@@ -52,7 +52,7 @@ describe('the call of 17 November', () => {
     brain.speechStart(); clock += 900; brain.speechEnd(); brain.segment('Aberte der', 900);
     expect(brain.openParts).toBe(1);
     brain.speechStart(); clock += 900; brain.speechEnd(); brain.segment('Arbeitet der Agent gerade noch?', 900, { replaces: 1 });
-    for (let i = 0; i < 10; i++) { clock += 500; brain.tick(); await new Promise((r) => setTimeout(r, 0)); }
+    for (let i = 0; i < 10; i++) { clock += 500; brain.tick(); await new Promise((r) => setImmediate(r)); }
     expect(heard).toEqual(['Arbeitet der Agent gerade noch?']);
     // Words thrown away as noise never replace what was said.
     brain.speechStart(); clock += 900; brain.speechEnd(); brain.segment('Mach die', 900);
@@ -69,7 +69,7 @@ describe('the call of 17 November', () => {
     const brain: CallBrain = new CallBrain({ language: 'en', now: () => clock, persona, sinks });
     const turn = async (text: string) => {
       brain.speechStart(); clock += 900; brain.speechEnd(); brain.segment(text, 900);
-      for (let i = 0; i < 24; i++) { clock += 500; brain.tick(); await new Promise((r) => setTimeout(r, 0)); }
+      for (let i = 0; i < 24; i++) { clock += 500; brain.tick(); await new Promise((r) => setImmediate(r)); }
     };
     await turn('Okay, can you let him redo the whole thing and make it a lot better?');
     expect(brain.agentRunning).toBe(true);

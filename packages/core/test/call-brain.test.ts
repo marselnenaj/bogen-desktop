@@ -15,7 +15,7 @@ function rig(persona: Persona | null = null, language: 'de' | 'en' = 'de') {
   const brain = new CallBrain({ language, now: () => clock, persona, sinks });
   const at = (ms: number) => { while (clock < ms) { clock = Math.min(ms, clock + 20); brain.tick(); } };
   /** Lets the request collected so far go: the quiet time after it, and the promises that send it. */
-  const settle = async (ms = 3000) => { for (let i = 0; i < 4; i++) { at(clock + ms / 4); await new Promise((r) => setTimeout(r, 0)); } };
+  const settle = async (ms = 3000) => { for (let i = 0; i < 4; i++) { at(clock + ms / 4); await new Promise((r) => setImmediate(r)); } };
   return { brain, log, at, settle, get clock() { return clock; } };
 }
 

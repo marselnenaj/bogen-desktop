@@ -26,7 +26,7 @@ function rig(answer: (req: PersonaRequest) => string | null | Promise<string | n
   };
   const brain = new CallBrain({ language: 'en', now: () => clock, persona, sinks, turnModel: true, timing: { turnTimeoutMs: 200 } });
   if (opts.running) brain.agentStart();
-  const flush = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0)); };
+  const flush = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
   const turn = async (text: string) => {
     brain.speechStart(); brain.speechEnd(); brain.segment(text, 900, { speechMs: 800 });
     for (let i = 0; i < 200; i++) { clock += 20; brain.tick(); if (i % 10 === 0) await flush(); }

@@ -21,7 +21,7 @@ function rig(persona: Persona | null = null, language: 'de' | 'en' = 'en', withS
     brain.speechStart(); at(clock + ms); brain.speechEnd();
     brain.segment(text, ms, meta);
     // The decision, then the quiet time a request or a change is collected in, then the brief that sends it.
-    for (let i = 0; i < 8; i++) { await new Promise((r) => setTimeout(r, 0)); at(clock + 500); }
+    for (let i = 0; i < 8; i++) { await new Promise((r) => setImmediate(r)); at(clock + 500); }
   };
   return { brain, log, at, say, get clock() { return clock; } };
 }

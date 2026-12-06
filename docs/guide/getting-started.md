@@ -15,7 +15,7 @@ Optional:
 - **Claude Code or Codex**, for the chat beside the canvas and for `@claude` and `@codex` in comments.
 - **Tailscale**, to [sync with your other devices](devices.md).
 
-This release targets **Omarchy desktop on Arch Linux**. The phone is a companion to your own host, not a standalone mobile server; see the [FAQ](faq.md#what-does-it-run-on).
+This release targets **Omarchy desktop on Arch Linux**. The phone is a companion to your own host, not a standalone mobile server; see the [FAQ](faq.md#what-does-it-run-on). On a Mac or on Windows, download the app from [bogen.dev/mac](https://bogen.dev/mac) or [bogen.dev/windows](https://bogen.dev/windows) instead; it brings its own server.
 
 ## 1. Install
 

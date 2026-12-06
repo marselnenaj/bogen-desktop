@@ -23,7 +23,7 @@ function rig(opts: { persona?: Persona | null; brands?: Record<string, { kind: '
   const brain: CallBrain = new CallBrain({ language: opts.language ?? 'de', now: () => clock, persona: opts.persona ?? null, sinks });
   const turn = async (text: string) => {
     brain.speechStart(); clock += 900; brain.speechEnd(); brain.segment(text, 900);
-    for (let i = 0; i < 24; i++) { clock += 500; brain.tick(); await new Promise((r) => setTimeout(r, 0)); }
+    for (let i = 0; i < 24; i++) { clock += 500; brain.tick(); await new Promise((r) => setImmediate(r)); }
   };
   return { brain, said, sent, notes, kept, looked, turn };
 }

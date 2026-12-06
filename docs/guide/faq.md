@@ -52,6 +52,8 @@ when.
 
 **Arch Linux with Omarchy desktop.** That is what this release is built for and tested on.
 
+**macOS 13 or newer** and **Windows 10 22H2 or Windows 11 (x64)**, as desktop apps with the same engine and files: see [bogen.dev/mac](https://bogen.dev/mac) and [bogen.dev/windows](https://bogen.dev/windows). They bring their own server, Node.js and headless Chromium.
+
 The phone companion connects to Bogen on your own computer; it is not a standalone mobile design server. Omarchy Mobile themes and independent plugin/widget runtimes remain experimental and are not required for the desktop release.
 
 ## Can my team use it together?
