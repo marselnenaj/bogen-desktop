@@ -190,3 +190,15 @@ export function peInfo(bytes) {
   const dllCharacteristics = bytes.readUInt16LE(optional + 70);
   return { machine: machine === 0x8664 ? 'x64' : machine === 0xaa64 ? 'arm64' : `0x${machine.toString(16)}`, pe32plus: magic === 0x20b, subsystem: subsystem === 3 ? 'console' : subsystem === 2 ? 'gui' : String(subsystem), aslr: Boolean(dllCharacteristics & 0x40), nx: Boolean(dllCharacteristics & 0x100), cfg: Boolean(dllCharacteristics & 0x4000) };
 }
+
+/**
+ * Binary packages left out of the Windows app: CUDA builds of llama.cpp and whisper (about 650 MB, for NVIDIA cards
+ * only; the Vulkan and CPU builds stay, and both libraries fall back to them by themselves), and any build for another
+ * architecture that a package lists under this one's cpu as well.
+ */
+/** @param {string} name @param {string} arch */
+export function shipsOnWindows(name, arch) {
+  if (/-cuda(?:-ext)?$/.test(name)) return false;
+  const other = arch === 'x64' ? /(?:^|[-/])(?:win-)?arm64(?:[-/]|$)/ : /(?:^|[-/])(?:win-)?x64(?:[-/]|$)/;
+  return !other.test(name);
+}

@@ -311,3 +311,13 @@ describe('the backend command and the product', () => {
   });
 
 });
+
+describe('the binary packages the Windows app ships', () => {
+  it('leaves out CUDA builds and builds for another architecture, and keeps the CPU and Vulkan ones', async () => {
+    const { shipsOnWindows } = await import('../scripts/lib.mjs');
+    const shipped = ['@esbuild/win32-x64', '@node-llama-cpp/win-x64', '@node-llama-cpp/win-x64-vulkan', '@fugood/node-whisper-win32-x64', '@fugood/node-whisper-win32-x64-vulkan', 'sherpa-onnx-win-x64', '@reflink/reflink-win32-x64-msvc'];
+    const left = ['@node-llama-cpp/win-arm64', '@node-llama-cpp/win-x64-cuda', '@node-llama-cpp/win-x64-cuda-ext', '@fugood/node-whisper-win32-x64-cuda'];
+    for (const n of shipped) expect(shipsOnWindows(n, 'x64'), n).toBe(true);
+    for (const n of left) expect(shipsOnWindows(n, 'x64'), n).toBe(false);
+  });
+});

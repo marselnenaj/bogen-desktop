@@ -29,7 +29,7 @@ import { parseArgs } from 'node:util';
 import { FuseV1Options, FuseVersion, flipFuses } from '@electron/fuses';
 import { packager } from '@electron/packager';
 import { shippedPackages, isPlatform, nameOf } from '../../../scripts/shipped-packages.mjs';
-import { appRoot, archArg, fail, inLayout, outDir, peInfo, releaseDir, repoRoot, requireWindows, run, runtime, system32, vendorDir, versionAtLeast } from './lib.mjs';
+import { appRoot, archArg, fail, inLayout, shipsOnWindows, outDir, peInfo, releaseDir, repoRoot, requireWindows, run, runtime, system32, vendorDir, versionAtLeast } from './lib.mjs';
 import { signConfig, windowsSignOptions } from './sign-config.mjs';
 import { BUILD_NOTES, FLAVOR_WORDS, flavorArg } from './flavor.mjs';
 
@@ -77,6 +77,7 @@ for (const { path, groups } of merged.values()) {
   const target = join(modules, ...name.split('/'));
   if (isPlatform(entry)) {
     if (!(entry.os ?? []).includes('win32') || !(entry.cpu ?? []).includes(arch)) continue;
+    if (!shipsOnWindows(name, arch)) continue;
     // The target's binary package: from the lock's URL, checked against the lock's integrity hash before use.
     const res = await fetch(entry.resolved);
     if (!res.ok) fail(`${entry.resolved}: HTTP ${res.status}`);

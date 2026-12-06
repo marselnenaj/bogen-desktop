@@ -9,3 +9,4 @@ export function windowsPowerShellEnv(env: NodeJS.ProcessEnv, extra?: Record<stri
 export function parseAuthenticodeStrict(stdout: unknown): { status: string; thumbprint: string | null; subject: string | null; message: string };
 export function authenticodeOf(file: string, env?: NodeJS.ProcessEnv): { status: string; thumbprint: string | null; subject: string | null; message: string };
 export function peInfo(bytes: Buffer): { machine: string; pe32plus: boolean; subsystem: string; aslr: boolean; nx: boolean; cfg: boolean } | null;
+export function shipsOnWindows(name: string, arch: string): boolean;
