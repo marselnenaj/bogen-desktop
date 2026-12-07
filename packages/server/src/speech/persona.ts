@@ -1,4 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { signalTree } from '../process-tree.ts';
+import { planCommand } from '../win-exec.ts';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -165,14 +167,16 @@ class ClaudeSession {
     this.dir = await mkdtemp(join(tmpdir(), 'bogen-voice-'));
     const mcp = join(this.dir, 'mcp.json');
     await writeFile(mcp, '{"mcpServers":{}}', { mode: 0o600 });
-    const child = spawn(this.opts.command ?? 'claude', [
+    // On Windows the CLI is found without a shell, an npm shim run as node <script> (win-exec.ts).
+    const plan = planCommand(this.opts.command ?? 'claude', [
       '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
       '--mcp-config', mcp, '--strict-mcp-config', '--tools', '', '--permission-mode', 'dontAsk',
       '--no-session-persistence', '--disable-slash-commands',
       '--model', this.opts.model ?? 'opus',
       ...(this.opts.effort ? ['--effort', this.opts.effort] : []),
       '--append-system-prompt', this.opts.system ? `${CLAUDE_SYSTEM}\n\n${this.opts.system}` : CLAUDE_SYSTEM,
-    ], { cwd: this.dir, env: childEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
+    ], childEnv());
+    const child = spawn(plan.file, plan.args, { cwd: this.dir, env: childEnv(), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     this.child = child;
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (d: string) => this.read(d));
@@ -257,7 +261,9 @@ class ClaudeSession {
 
   async dispose(): Promise<void> {
     this.child?.stdin.end();
-    this.child?.kill();
+    // On Windows an npm shim's node would go and leave the CLI it started: taskkill /T ends both.
+    if (process.platform === 'win32') void signalTree(this.child?.pid, 'SIGKILL', { owned: 'tree' });
+    else this.child?.kill();
     this.child = null;
     this.starting = null;
     if (this.dir) await rm(this.dir, { recursive: true, force: true }).catch(() => undefined);

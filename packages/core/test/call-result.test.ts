@@ -39,7 +39,7 @@ function rig(persona: Persona | null = null) {
   };
   const brain = new CallBrain({ language: 'en', now: () => clock, persona, sinks });
   const at = (ms: number) => { while (clock < ms) { clock = Math.min(ms, clock + 20); brain.tick(); } };
-  const settle = async (ms = 3000) => { for (let i = 0; i < 4; i++) { at(clock + ms / 4); await new Promise((r) => setTimeout(r, 0)); } };
+  const settle = async (ms = 3000) => { for (let i = 0; i < 4; i++) { at(clock + ms / 4); await new Promise((r) => setImmediate(r)); } };
   const hear = async (text: string) => {
     brain.speechStart(); at(clock + 1200); brain.speechEnd();
     brain.segment(text, 1200, { speechMs: 1100 });

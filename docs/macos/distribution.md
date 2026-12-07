@@ -20,7 +20,7 @@ This builds both architectures by default (`--arch arm64` for Apple Silicon only
 DMGs, verifies the bundles and installers, and creates the signed OTA ZIPs and manifest under `release/updates`.
 It first checks the key against the app's trusted public keys, the signing identity, the clean tracked tree and the
 notarytool profile. It never uploads to the update feed or publishes a GitHub release. The command completed with production Developer ID credentials for 0.1.1 in
-[run 42826731629](https://github.com/marselnenaj/bogen-macos/actions/runs/42826731629). The separate validation
+[run 42826731629](https://github.com/marselnenaj/bogen-desktop/actions/runs/42826731629). The separate validation
 workflow still builds development artifacts only. The verifier's `--gui` mode is deliberately development-only;
 release verification checks signatures, tickets, Gatekeeper and the native bundled server/render path.
 
@@ -44,7 +44,7 @@ Connect API key, runs app/OTA regression tests, invokes the complete signed rele
 ZIPs and signed metadata into an unpublished draft release, which only the repository's maintainers can see. Temporary signing files and the keychain are removed.
 It does not publish the draft or activate the public feed. No signing secrets are available to push/PR validation.
 
-Configuration in `marselnenaj/bogen-macos`:
+Configuration in `marselnenaj/bogen-desktop`:
 
 | Name | Kind | State on 10 November 2026 |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ outside the repository; the encrypted certificate bundle and its password are Gi
 bump and commit its version/changelog, then run:
 
 ```sh
-gh workflow run macos-release.yml --repo marselnenaj/bogen-macos --ref main -f include_x64=true
+gh workflow run macos-release.yml --repo marselnenaj/bogen-desktop --ref main -f include_x64=true
 ```
 
 The API issuer and private keys are never printed or committed. A working API key does not itself grant
@@ -69,12 +69,18 @@ Account Holder certificate-issuance rights.
 
 ## Publish verified OTA files
 
+> Since 25 November 2026 bogen.dev runs on Cloudflare Workers, not on the VPS feed server. Publish a release
+> with `node tools/mac-release.mjs <signed release folder>` and `tools/deploy.sh` in bogen-site: DMGs and ZIPs go
+> to the GitHub release `v<VERSION>` of marselnenaj/bogen, and bogen.dev/download/... and /updates/macos/<zip>
+> redirect there; the signed manifest is served from the site with `no-store`. `npm run publish-update` below
+> describes the former SSH feed and is no longer the live path.
+
 After the signed workflow succeeds, check the draft and download its assets into a local folder:
 
 ```sh
-gh run watch <RUN_ID> --repo marselnenaj/bogen-macos --exit-status
-gh release view macos-signed-<RUN_ID> --repo marselnenaj/bogen-macos --json assets --jq '.assets[] | [.name, .size, .digest] | @tsv'
-gh release download macos-signed-<RUN_ID> --repo marselnenaj/bogen-macos --dir apps/macos/release/signed-<VERSION>-<SHORT_SHA>
+gh run watch <RUN_ID> --repo marselnenaj/bogen-desktop --exit-status
+gh release view macos-signed-<RUN_ID> --repo marselnenaj/bogen-desktop --json assets --jq '.assets[] | [.name, .size, .digest] | @tsv'
+gh release download macos-signed-<RUN_ID> --repo marselnenaj/bogen-desktop --dir apps/macos/release/signed-<VERSION>-<SHORT_SHA>
 (cd apps/macos/release/signed-<VERSION>-<SHORT_SHA> && sha256sum * | tee SHA256SUMS)
 ```
 

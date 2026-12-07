@@ -31,7 +31,7 @@ function rig(answer: (req: PersonaRequest) => string | null, opts: { running?: b
   };
   const brain = new CallBrain({ language: 'en', now: () => clock, persona, sinks, turnModel: true, ...(opts.instantAck ? { instantAck: true } : {}), timing: { turnTimeoutMs: 400 } });
   if (opts.running) brain.agentStart();
-  const flush = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0)); };
+  const flush = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); };
   const turn = async (text: string, during = false) => {
     if (during) brain.voiceStart();
     brain.speechStart(); clock += 900; brain.speechEnd();

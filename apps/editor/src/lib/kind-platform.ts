@@ -20,7 +20,7 @@ function set(next: KindPlatform): void {
   for (const l of listeners) l();
 }
 
-const HOSTS: readonly KindHost[] = ['macos', 'omarchy', 'other'];
+const HOSTS: readonly KindHost[] = ['macos', 'windows', 'omarchy', 'other'];
 
 /**
  * The server's answer, checked: the lists are rebuilt here from the host, never trusted. An answer without a host this

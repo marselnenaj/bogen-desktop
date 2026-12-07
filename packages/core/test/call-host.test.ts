@@ -19,7 +19,7 @@ function rig(persona: Persona | null = null, language: 'de' | 'en' = 'en') {
   const at = (ms: number) => { while (clock < ms) { clock = Math.min(ms, clock + 20); brain.tick(); } };
   const say = async (text: string, after = 4000) => {
     brain.speechStart(); at(clock + 1200); brain.speechEnd(); brain.segment(text, 1200, { speechMs: 1000 });
-    for (let i = 0; i < 8; i++) { await new Promise((r) => setTimeout(r, 0)); at(clock + after / 8); }
+    for (let i = 0; i < 8; i++) { await new Promise((r) => setImmediate(r)); at(clock + after / 8); }
   };
   return { brain, log, at, say, get clock() { return clock; } };
 }

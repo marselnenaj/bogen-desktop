@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "dev.bogen.bogen",
   "name": "Bogen",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "author": "Bogen",
   "license": "MIT",
   "description": "Bogen design canvas in the Omarchy bar: server state, agents at work, recent files.",

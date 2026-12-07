@@ -15,13 +15,13 @@ Optional:
 - **Claude Code or Codex**, for the chat beside the canvas and for `@claude` and `@codex` in comments.
 - **Tailscale**, to [sync with your other devices](devices.md).
 
-This release targets **Omarchy desktop on Arch Linux**. The phone is a companion to your own host, not a standalone mobile server; see the [FAQ](faq.md#what-does-it-run-on).
+This release targets **Omarchy desktop on Arch Linux**. The phone is a companion to your own host, not a standalone mobile server; see the [FAQ](faq.md#what-does-it-run-on). On a Mac or on Windows, download the app from [bogen.dev/mac](https://bogen.dev/mac) or [bogen.dev/windows](https://bogen.dev/windows) instead; it brings its own server.
 
 ## 1. Install
 
 ### Availability
 
-The [README](../../README.md#build-on-a-mac) has the install command for the published package. To run Bogen from source instead, use a checkout.
+The [README](../../README.md#quickstart) has the install command for the published package. To run Bogen from source instead, use a checkout.
 
 ### From a checkout
 
@@ -103,8 +103,8 @@ are made up. Your agent finds the same examples with `template_list` and makes o
 
 ## 4. Connect your agent
 
-In Bogen for macOS, use **Settings › Agents** (Connect Claude Code, Codex or OpenCode); see
-[Agents](agents.md#connect-a-client). Elsewhere the install script ends with this step. To run it again,
+In Bogen for macOS and Bogen for Windows, use **Settings › Agents** (Connect Claude Code, Codex or OpenCode); see
+[Agents](agents.md#connect-a-client). On Omarchy the install script ends with this step. To run it again,
 for instance after installing another agent:
 
 ```sh

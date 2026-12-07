@@ -45,6 +45,13 @@ const FULL_EVERY = 10;
 const HEARTBEAT_MS = 15_000;
 const HINT_DELAY_MS = 50;
 const APPLY_DELAY_MS = 10;
+/**
+ * Checking a batch copies the whole doc (`applyChecked`), so a big file streamed from a busy device would keep this one
+ * at full load for as long as the stream lasts. The next batch of a file waits this many times as long as the last one
+ * took, up to `MAX_APPLY_DELAY_MS`: checking then takes at most a quarter of the time, and a slow batch takes in more.
+ */
+const APPLY_COST_FACTOR = 3;
+const MAX_APPLY_DELAY_MS = 2000;
 const TOMBSTONE_DOC_DAYS = 30;
 const DEVICE_HEADER = 'x-bogen-device';
 const VERSION_HEADER = 'x-bogen-version';
@@ -134,6 +141,16 @@ function covered(ranges: { clock: number; len: number }[] | undefined, clock: nu
     if (at >= end) return true;
   }
   return at >= end;
+}
+
+/**
+ * The snapshot of a saved state, read without building a doc: its state vector, and its deletions, which a diff
+ * against its own state vector holds alone.
+ */
+export function snapshotOfState(state: Uint8Array, knownSv?: Uint8Array): Y.Snapshot {
+  // An older state vector only makes the answer more careful: what lies past it counts as news.
+  const sv = knownSv ?? Y.encodeStateVectorFromUpdate(state);
+  return Y.createSnapshot(Y.decodeUpdate(Y.diffUpdate(state, sv)).ds, Y.decodeStateVector(sv));
 }
 
 /**
@@ -380,6 +397,8 @@ export class PeerManager {
   private tombstones = new Map<string, Tombstone>();
   private fileLocks = new Map<string, Promise<unknown>>();
   private inbox = new Map<string, { updates: Uint8Array[]; timer: NodeJS.Timeout; link: PeerLink; id: string }>();
+  /** How long the last batch of updates to each file took to check and apply, in milliseconds. */
+  private applyCost = new Map<string, number>();
   private assetPulls = new Map<string, Promise<boolean>>();
   private assetSource = new Map<string, string>();
   private wss = new WebSocketServer({ noServer: true, maxPayload: MAX_LIVE_BYTES * 2 });
@@ -404,7 +423,7 @@ export class PeerManager {
   readonly conflicts: SyncConflicts;
 
   /** Counters for tests and diagnosis. */
-  readonly stats = { updatesSent: 0, updatesReceived: 0, updatesRefused: 0, hintsSent: 0, assetsPulled: 0, assetsRefused: 0 };
+  readonly stats = { updatesSent: 0, updatesReceived: 0, updatesRefused: 0, batchesApplied: 0, applyMs: 0, checks: 0, syncPosts: 0, hintsSent: 0, assetsPulled: 0, assetsRefused: 0 };
   /** Strict on purpose: bearer only, no cookie, no query token. Changed when the token rotates. */
   readonly guard: GuardOptions;
 
@@ -947,11 +966,12 @@ export class PeerManager {
       queued.updates.push(update);
       return;
     }
+    const delay = Math.min(MAX_APPLY_DELAY_MS, Math.max(APPLY_DELAY_MS, (this.applyCost.get(id) ?? 0) * APPLY_COST_FACTOR));
     const timer = setTimeout(() => {
       const item = this.inbox.get(key);
       this.inbox.delete(key);
       if (item?.updates.length) void this.track(this.applyQueued(item.link, item.id, item.updates));
-    }, APPLY_DELAY_MS);
+    }, delay);
     timer.unref();
     this.inbox.set(key, { updates: [update], timer, link, id });
   }
@@ -968,6 +988,8 @@ export class PeerManager {
         this.requestCatchUp(link, 'changed');
         return;
       }
+      const started = performance.now();
+      this.stats.batchesApplied++;
       try {
         await this.applyChecked(link, id, updates.length > 1 ? Y.mergeUpdates(updates) : updates[0]!);
         link.lastSyncAt = Date.now();
@@ -982,6 +1004,10 @@ export class PeerManager {
             refused(each);
           }
         }
+      } finally {
+        const took = performance.now() - started;
+        this.applyCost.set(id, took);
+        this.stats.applyMs += took;
       }
     }).catch((e) => console.error(`bogen: ${errorMessage(e)}`));
   }
@@ -1014,6 +1040,7 @@ export class PeerManager {
    * room, loading it when needed. False when it changed nothing.
    */
   private async applyChecked(link: PeerLink, id: string, update: Uint8Array, catchUp?: { remoteSv: Uint8Array; apart: boolean }): Promise<boolean> {
+    this.stats.checks++;
     const base = await this.currentState(id);
     const probe = new BogenDoc(new Y.Doc());
     let changed = false;
@@ -1072,6 +1099,18 @@ export class PeerManager {
       }, TEXT_CONFLICT);
     }
     return true;
+  }
+
+  /**
+   * Whether this device already has everything in `update`. A sync answer always carries the sender's every deletion,
+   * so without this each sweep checked every file that ever had a layer deleted on a copy of the whole file, here and
+   * then on the other device, every ten minutes, edits or not.
+   */
+  private async holds(id: string, update: Uint8Array, knownSv?: Uint8Array): Promise<boolean> {
+    const live = this.deps.rooms.peek(id);
+    if (live) return Y.snapshotContainsUpdate(Y.snapshot(live.doc.y), update);
+    const saved = await this.deps.storage.readDoc(id);
+    return saved ? Y.snapshotContainsUpdate(snapshotOfState(saved, knownSv), update) : false;
   }
 
   /** The other device settled nothing itself, so it hears about the text conflict from here, as its own note. */
@@ -1186,8 +1225,9 @@ export class PeerManager {
       const apart = link.apart.has(id);
       if (body.update) {
         link.bytesIn += body.update.length;
+        const update = unb64(body.update);
         try {
-          await this.applyChecked(link, id, unb64(body.update), { remoteSv: sv, apart: apart || Boolean(body.apart) });
+          if (!(await this.holds(id, update))) await this.applyChecked(link, id, update, { remoteSv: sv, apart: apart || Boolean(body.apart) });
         } catch (e) {
           this.stats.updatesRefused++;
           throw new HttpError(422, `The update was refused: ${errorMessage(e)}`);
@@ -1253,6 +1293,7 @@ export class PeerManager {
   }
 
   private async postSync(link: PeerLink, id: string, body: z.input<typeof SyncBody>): Promise<z.output<typeof SyncResult>> {
+    this.stats.syncPosts++;
     const raw = await this.peerFetch(link, `/api/peer/files/${id}/sync`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     }, MAX_SYNC_BYTES, 120_000);
@@ -1391,7 +1432,8 @@ export class PeerManager {
     this.mergeName(link, remote);
     const apart = link.apart.has(remote.id);
     const state = await this.currentState(remote.id);
-    const answer = await this.postSync(link, remote.id, { sv: b64(state ? Y.encodeStateVectorFromUpdate(state) : EMPTY_STATE_VECTOR), ...(apart ? { apart } : {}) });
+    const ownSv = state ? Y.encodeStateVectorFromUpdate(state) : EMPTY_STATE_VECTOR;
+    const answer = await this.postSync(link, remote.id, { sv: b64(ownSv), ...(apart ? { apart } : {}) });
     if (answer.deleted) {
       // Deleted over there since the manifest was read. The next sweep sees the tombstone.
       this.requestCatchUp(link, 'changed');
@@ -1401,7 +1443,7 @@ export class PeerManager {
     const after = await this.withFile(remote.id, async () => {
       if (!storage.get(remote.id)) return null;
       const before = storage.get(remote.id)!.updatedAt;
-      if (update.length > EMPTY_UPDATE_BYTES && await this.applyChecked(link, remote.id, update, { remoteSv: unb64(answer.sv), apart: apart || Boolean(answer.apart) })) {
+      if (update.length > EMPTY_UPDATE_BYTES && !(await this.holds(remote.id, update, ownSv)) && await this.applyChecked(link, remote.id, update, { remoteSv: unb64(answer.sv), apart: apart || Boolean(answer.apart) })) {
         // The time the edit was made there, not the time it got here, keeps the file list in a useful order.
         storage.update(remote.id, { updatedAt: Math.max(before, remote.updatedAt) });
         hub.broadcast({ t: 'files' });
@@ -1409,8 +1451,11 @@ export class PeerManager {
       return this.currentState(remote.id);
     });
     if (!after) return;
-    const diff = Y.diffUpdate(after, unb64(answer.sv));
-    if (diff.length > EMPTY_UPDATE_BYTES) await this.postSync(link, remote.id, { sv: b64(Y.encodeStateVectorFromUpdate(after)), update: b64(diff), ...(apart ? { apart } : {}) });
+    const remoteSv = unb64(answer.sv);
+    const diff = Y.diffUpdate(after, remoteSv);
+    // The answer carried every deletion over there, so it tells whether that device has all of this one.
+    const theirs = Y.createSnapshot(Y.decodeUpdate(Y.diffUpdate(update, Y.encodeStateVectorFromUpdate(update))).ds, Y.decodeStateVector(remoteSv));
+    if (diff.length > EMPTY_UPDATE_BYTES && !Y.snapshotContainsUpdate(theirs, diff)) await this.postSync(link, remote.id, { sv: b64(Y.encodeStateVectorFromUpdate(after)), update: b64(diff), ...(apart ? { apart } : {}) });
     if (apart) {
       link.apart.delete(remote.id);
       this.saveStateSoon();

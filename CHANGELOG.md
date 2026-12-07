@@ -5,6 +5,10 @@ and the website builds its "What's new" page from it, so this file only points t
 
 Add a line there for anything a user or an agent notices.
 
+## 0.5.0
+
+Bogen for Windows joins the Mac app in this repository, on the same engine as Bogen for Omarchy; quieter device sync; Electron 45.6.1, Node.js 26.14.0 and dependency and security updates. [What is in it](docs/guide/changelog.md#050).
+
 ## 0.4.4
 
 Device frames around phone, tablet and browser artboards, and in designs, plus dependency updates. [What is in it](docs/guide/changelog.md#044).

@@ -1,7 +1,30 @@
+# The engine (packages/, apps/editor/, the root package.json and lockfile) is copied in from the engine repository by
+# scripts/sync-desktop.mjs, where its dependencies are updated and tested; a pull request here for one of them would
+# be overwritten by the next sync. So Dependabot looks after what only this repository has: the two desktop apps'
+# build tools and the GitHub Actions. Electron, Node and the headless shell are pinned in runtime.json and updated by
+# hand with their hashes, together with the electron package.
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directories: [/apps/macos, /apps/windows]
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: electron
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+    groups:
+      desktop-build-tools:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        patterns: ['*']

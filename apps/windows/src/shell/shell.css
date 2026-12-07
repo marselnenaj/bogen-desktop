@@ -1,0 +1,52 @@
+/* App-owned pages of Bogen for Windows: Segoe UI, the Windows accent blue, light and dark, high contrast. */
+:root {
+  --bg: #ffffff;
+  --fg: #1b1b1b;
+  --muted: #5d5d5d;
+  --line: #d6d6d6;
+  --panel: #f6f6f6;
+  --accent: #005fb8;
+  --accent-fg: #ffffff;
+  --danger: #c42b1c;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #202020; --fg: #ffffff; --muted: #c5c5c5; --line: #3d3d3d; --panel: #2b2b2b; --accent: #60cdff; --accent-fg: #000000; --danger: #ff99a4; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 40px 24px; }
+main.centered { min-height: 100%; display: flex; flex-direction: column; justify-content: center; }
+h1 { font: 600 24px/1.3 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; margin: 0 0 8px; }
+h2 { font-size: 14px; font-weight: 600; margin: 24px 0 6px; }
+p, li { margin: 0 0 12px; color: var(--muted); }
+ol, ul { padding-left: 20px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; max-height: 240px; overflow: auto; font: 12px/1.45 "Cascadia Mono", Consolas, monospace; color: var(--fg); user-select: text; }
+code { font: 13px "Cascadia Mono", Consolas, monospace; user-select: text; overflow-wrap: anywhere; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.row:last-child { border-bottom: 0; }
+.row .what { flex: 1 1 260px; min-width: 0; }
+.row .what div:first-child { font-weight: 600; }
+.row .what div + div { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+button { font: inherit; min-height: 32px; padding: 4px 16px; border-radius: 4px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+button:disabled { opacity: 0.5; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+input[type="number"] { width: 100px; font: inherit; padding: 4px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+.note { margin-top: 12px; padding: 8px 10px; border-radius: 4px; background: var(--panel); white-space: pre-wrap; overflow-wrap: anywhere; }
+.error { color: var(--danger); }
+.spinner { width: 24px; height: 24px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; margin-bottom: 16px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+section.box { border: 1px solid var(--line); border-radius: 8px; padding: 4px 16px; margin-top: 8px; }
+.found { color: var(--fg); }
+.missing { color: var(--danger); }
+@media (max-width: 480px) { main { padding: 24px 16px; } h1 { font-size: 20px; } }
+/* Windows high contrast themes: system colours, visible borders. */
+@media (forced-colors: active) {
+  button, section.box, pre, .note, input { border: 1px solid CanvasText; }
+  button.primary { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .spinner { border-color: CanvasText; border-top-color: Highlight; }
+}

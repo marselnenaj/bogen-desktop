@@ -1,5 +1,5 @@
 // The packaging dependencies the app bundle is built with, after the controlled update of @electron/asar's glob and
-// minimatch (package.json "overrides"; GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249). Packager hands the app folder to
+// minimatch (package.json "overrides"; GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249 and the glob and minimatch advisories of November 2026). Packager hands the app folder to
 // asar, which crawls it with glob and decides what to unpack with minimatch; this builds and reads back a real archive
 // with the same kinds of input Bogen's app folder has (dotfiles, nested folders, a native-style unpack pattern).
 
@@ -18,9 +18,9 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('packaging dependencies', () => {
   it('use the patched glob and minimatch under @electron/asar, pinned exactly', () => {
-    expect(pkg.overrides?.['@electron/asar']).toEqual({ glob: '14.0.4', minimatch: '11.0.5' });
-    expect(versionOf('glob')).toBe('14.0.4');
-    expect(versionOf('minimatch')).toBe('11.0.5');
+    expect(pkg.overrides?.['@electron/asar']).toEqual({ glob: '14.0.7', minimatch: '11.0.10' });
+    expect(versionOf('glob')).toBe('14.0.7');
+    expect(versionOf('minimatch')).toBe('11.0.10');
   });
 
   it('pack an app folder into asar and read every file back, unpacking what the pattern names', async () => {

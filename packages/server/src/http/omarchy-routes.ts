@@ -14,6 +14,7 @@ import { themeProjects } from '../theme-projects.ts';
 import { HttpError } from '../util.ts';
 import type { RouteTools } from './agent-routes.ts';
 import type { BogenServer } from './server.ts';
+import { refuseForeignThemeCreation } from '../kind-host.ts';
 
 const Id = z.string().regex(/^[0-9a-zA-Z_-]{1,64}$/);
 const ThemeName = z.string().trim().min(1).max(64);
@@ -80,7 +81,7 @@ export async function omarchyThemeRoutes(app: BogenServer, req: IncomingMessage,
       const out = await createThemeFile(app, env, {
         ...(body.from ? { from: body.from } : {}), ...(body.name ? { name: body.name } : {}), ...(body.target ? { target: body.target } : {}), ...(body.profile ? { profile: body.profile } : {}),
         ...(body.file_id ? { fileId: body.file_id } : {}), ...(body.preset && !body.file_id ? { preset: body.preset } : {}),
-        newProject: body.new_project === true || body.copy === true, origin: 'bogen:omarchy-theme',
+        newProject: body.new_project === true || body.copy === true, beforeCreate: () => refuseForeignThemeCreation(app, 'omarchy-theme'), origin: 'bogen:omarchy-theme',
       });
       // Several files could be the one meant: nothing was made, and the person picks.
       if (isThemeChoice(out)) send(res, 409, { needs_choice: true, choose: out.candidates, message: out.message, next: out.next });

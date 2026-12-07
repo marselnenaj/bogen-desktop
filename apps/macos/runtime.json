@@ -1,5 +1,5 @@
 {
-  "$comment": "Pinned runtime of Bogen for macOS. scripts/fetch-runtime.mjs downloads these on macOS and refuses any file whose SHA-256 differs from a pinned value; --frozen (CI and releases) also refuses an unpinned one. Provenance of the pins (2026-11-21, recorded in a normal HTTPS session, no binary executed): Node from nodejs.org's SHASUMS256.txt for v26.13.1; chrome-headless-shell 158.0.8127.36 (revision 1727472) as listed in Chrome for Testing's known-good-versions-with-downloads.json, hash observed from the complete official archive after a zip integrity check. Chrome for Testing publishes no checksum file, so that hash is a pinned observation, not a Google-published checksum.",
+  "$comment": "Pinned runtime of Bogen for macOS. scripts/fetch-runtime.mjs downloads these on macOS and refuses any file whose SHA-256 differs from a pinned value; --frozen (CI and releases) also refuses an unpinned one. Provenance of the pins (2026-12-06, recorded in a normal HTTPS session, no binary executed): Node from nodejs.org's SHASUMS256.txt for v26.14.0; chrome-headless-shell 158.0.8127.107 (revision 1727472) as listed in Chrome for Testing's known-good-versions-with-downloads.json, hash observed from the complete official archive after a zip integrity check. Chrome for Testing publishes no checksum file, so that hash is a pinned observation, not a Google-published checksum.",
   "bundleId": "dev.bogen.app",
   "productName": "Bogen",
   "minimumSystemVersion": "13.0",
@@ -14,28 +14,28 @@
     "headlessShell": "runtime/headless-shell/chrome-headless-shell"
   },
   "electron": {
-    "version": "45.4.1",
-    "chromium": "156.0.8078.100"
+    "version": "45.6.1",
+    "chromium": "156.0.8078.129"
   },
   "node": {
-    "version": "26.13.1",
+    "version": "26.14.0",
     "url": "https://nodejs.org/dist/v{version}/node-v{version}-darwin-{arch}.tar.gz",
     "shasums": "https://nodejs.org/dist/v{version}/SHASUMS256.txt",
     "sha256": {
-      "arm64": "aec2514ea1ceb2ba52455e9ec65986f6749a06dd759e5db2a72e6889668c9735",
-      "x64": "82bb96078a24ca50b9c9a38f2379e6be6d87171fcd400fc14c8934b3bce96e2f"
+      "arm64": "1c65aaa7d4f1a86e3448f09c536ea45f6e23e2ef472390eee080e9a8deb9a1fe",
+      "x64": "beb83702da2b17cef03a9b714ece776ccdc4cc424c21d6403e4f5d12d9a74ce8"
     }
   },
   "headlessShell": {
-    "version": "158.0.8127.36",
+    "version": "158.0.8127.107",
     "url": "https://storage.googleapis.com/chrome-for-testing-public/{version}/{platform}/chrome-headless-shell-{platform}.zip",
     "platforms": {
       "arm64": "mac-arm64",
       "x64": "mac-x64"
     },
     "sha256": {
-      "arm64": "c24d40a3786322ff3a5e3ac6eed162226cbaf07ebe468715407827226b0f8897",
-      "x64": "e0c5d07d8f5bcc5bdd5ef370e7daf3770856b585fcc9eecf441c7e3bb2e3d1cf"
+      "arm64": "9ab7c86e4bee7ad5d0d6ae4eb7f23ebf82392cb404ed1e92664095bd152265e7",
+      "x64": "342b6f94805bc36cfd19118e34991d8416956d79189cf027c6c1fd74d75b91b7"
     },
     "revision": "1727472"
   }

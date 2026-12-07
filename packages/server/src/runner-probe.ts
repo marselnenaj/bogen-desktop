@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { planCommand } from './win-exec.ts';
 import { access, constants } from 'node:fs/promises';
 import { delimiter, isAbsolute, join } from 'node:path';
 import { RUNNERS, type RunnerId } from '@bogen/core';
@@ -17,7 +18,14 @@ export interface RunnerInfo { id: RunnerId; available: boolean; version?: string
 export type ExecFn = (command: string, args: string[], options: { timeout: number; env: NodeJS.ProcessEnv; input?: string }) => Promise<{ stdout: string; stderr: string }>;
 
 export const execOutput: ExecFn = (command, args, { timeout, env, input }) => new Promise((resolve, reject) => {
-  const child = execFile(command, args, { timeout, env, maxBuffer: 8 * 1024 * 1024, windowsHide: true }, (err, stdout, stderr) => {
+  // On Windows the CLI is found without a shell, an npm shim run as node <script> (win-exec.ts).
+  let plan;
+  try {
+    plan = planCommand(command, args, env);
+  } catch (e) {
+    return reject(Object.assign(e as Error, { stdout: '', stderr: '' }));
+  }
+  const child = execFile(plan.file, plan.args, { timeout, env, maxBuffer: 8 * 1024 * 1024, windowsHide: true }, (err, stdout, stderr) => {
     if (err) return reject(Object.assign(err, { stdout: String(stdout ?? ''), stderr: String(stderr ?? '') }));
     resolve({ stdout: String(stdout), stderr: String(stderr) });
   });

@@ -132,6 +132,34 @@ export function macAppLaunch(env: NodeJS.ProcessEnv = process.env, platform: Nod
   return { command: '/usr/bin/open', args: ['-g', '-j', '-b', id] };
 }
 
+/**
+ * The same on Windows with Bogen for Windows: the app's launcher sets `BOGEN_WINDOWS_APP_EXE` to the absolute path of
+ * Bogen.exe, and `bogen mcp` starts it in the tray (`--background`) rather than a server of its own the app could
+ * neither see nor stop. Only an absolute `.exe` path, started without a shell.
+ */
+export function windowsAppLaunch(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): { command: string; args: string[] } | null {
+  const exe = env.BOGEN_WINDOWS_APP_EXE;
+  if (platform !== 'win32' || !exe || !/^[A-Za-z]:\\[^"<>|?*\0]+\.exe$/i.test(exe) || exe.length > 1024) return null;
+  return { command: exe, args: ['--background'] };
+}
+
+async function startWindowsApp(conn: Connection, launch: { command: string; args: string[] }): Promise<ServerStatus> {
+  try {
+    const child = spawn(launch.command, launch.args, { detached: true, stdio: 'ignore', windowsHide: true });
+    child.on('error', () => {});
+    child.unref();
+  } catch (e) {
+    throw new Error(`Could not start Bogen (${launch.command}): ${(e as Error).message}. Reinstall Bogen for Windows.`);
+  }
+  const deadline = Date.now() + 45_000;
+  while (Date.now() < deadline) {
+    const result = await probeState(conn);
+    if (result.state === 'running') return result.status;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`Bogen started but its server did not answer on ${conn.url} within 45 s. Open Bogen from the Start menu to see why.`);
+}
+
 async function startMacApp(conn: Connection, launch: { command: string; args: string[] }): Promise<ServerStatus> {
   const opened = spawnSync(launch.command, launch.args, { stdio: 'ignore', timeout: 10_000 });
   if (opened.status !== 0) throw new Error(`Could not open Bogen.app (${launch.args.at(-1)}): ${opened.error?.message ?? `open exited ${opened.status}`}. Is it in /Applications?`);
@@ -181,6 +209,8 @@ async function reachDaemon(conn: Connection, host?: string): Promise<ServerStatu
   if (holder) throw new Error(`${heldMessage(home, holder)} This process cannot reach it at ${conn.url}, perhaps because it runs in a sandbox with a network of its own. Let it reach 127.0.0.1:${holder.port}, or set BOGEN_URL to an address it can reach. No second server was started.`);
   const mac = host ? null : macAppLaunch();
   if (mac) return startMacApp(conn, mac);
+  const windows = host ? null : windowsAppLaunch();
+  if (windows) return startWindowsApp(conn, windows);
   // With a service installed, a second server of ours would hold the port and leave it failing.
   let why = 'no user service is installed';
   if (!host && !process.env.BOGEN_HOME && existsSync(join(homedir(), '.config/systemd/user/bogen.service'))) {

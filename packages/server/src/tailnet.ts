@@ -44,6 +44,8 @@ export function normalizePeerUrl(raw: string, allowAnyHost = false): string {
 /** Where the Tailscale CLI may be. A LaunchAgent's PATH is short, and on a Mac the CLI often lives in the app. */
 export function tailscaleCommands(platform: NodeJS.Platform = process.platform, home = homedir()): string[] {
   const common = ['tailscale', '/usr/bin/tailscale', '/usr/local/bin/tailscale'];
+  // The Tailscale installer for Windows puts the CLI here; PATH may not have it in a GUI-started app.
+  if (platform === 'win32') return ['tailscale', 'C:\\Program Files\\Tailscale\\tailscale.exe'];
   if (platform !== 'darwin') return common;
   return [
     ...common, '/opt/homebrew/bin/tailscale',

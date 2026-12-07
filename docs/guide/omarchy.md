@@ -36,7 +36,7 @@ What it adds:
 | Window rules and keys | `~/.config/hypr/bogen.lua`, loaded from a marked block at the end of `hyprland.lua` |
 
 If Hyprland reports a new config error after the change, the installer takes its block back out.
-The [install script](getting-started.md#1-install) runs `bogen omarchy install` for you. With a package you built
+The [install script](../../README.md#quickstart) runs `bogen omarchy install` for you. With a package you built
 yourself, run it as your own user.
 
 ## Keys

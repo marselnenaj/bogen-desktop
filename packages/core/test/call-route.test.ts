@@ -18,7 +18,7 @@ function rig(persona: Persona | null = null, language: 'de' | 'en' = 'en', perso
   const turn = async (text: string) => {
     brain.speechStart(); clock += 800; brain.speechEnd(); brain.segment(text, 800);
     // The decision, the quiet time a request is collected in, and the brief that sends it.
-    for (let i = 0; i < 6; i++) { clock += 600; brain.tick(); await new Promise((r) => setTimeout(r, 0)); }
+    for (let i = 0; i < 6; i++) { clock += 600; brain.tick(); await new Promise((r) => setImmediate(r)); }
   };
   return { brain, out, turn };
 }

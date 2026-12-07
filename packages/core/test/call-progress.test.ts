@@ -15,7 +15,8 @@ function rig(persona: Persona | null) {
     command() {}, stopVoice() {}, duck() {}, earcon() {},
   };
   const brain = new CallBrain({ language: 'en', now: () => clock, persona, sinks });
-  const flush = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0)); };
+  // setImmediate, not setTimeout(0): Windows rounds timers up to its clock tick (about 15 ms), which made this rig take minutes there.
+  const flush = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); };
   const advance = async (ms: number) => { for (let i = 0; i < ms / 100; i++) { clock += 100; brain.tick(); if (i % 10 === 0) await flush(); } await flush(); };
   const turn = async (text: string) => {
     brain.speechStart(); clock += 900; brain.speechEnd();

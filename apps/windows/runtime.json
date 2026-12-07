@@ -1,0 +1,47 @@
+{
+  "$comment": "Pinned runtime of Bogen for Windows. scripts/fetch-runtime.mjs downloads these on Windows and refuses any file whose SHA-256 differs from a pinned value; --frozen (CI and releases) also refuses an unpinned one. Provenance of the pins (2026-12-06, recorded in a normal HTTPS session, no binary executed): Node v26.14.0 win-x64 zip (41097160 bytes) matches nodejs.org's SHASUMS256.txt; chrome-headless-shell 158.0.8127.107 (revision 1727472) win64 zip (129064493 bytes) as listed in Chrome for Testing's known-good-versions-with-downloads.json, hash observed from the complete official archive after a zip integrity check. Chrome for Testing publishes no checksum file, so that hash is a pinned observation, not a Google-published checksum. Windows arm64 is not offered: Chrome for Testing publishes no win-arm64 headless shell.",
+  "appId": "dev.bogen.windows",
+  "productName": "Bogen",
+  "executableName": "Bogen",
+  "minimumWindows": "10.0.19045",
+  "architectures": [
+    "x64"
+  ],
+  "browserFloor": "156.0.8078.79",
+  "layout": {
+    "$comment": "Where the runtimes sit inside resources\\ (and vendor\\<arch>). Forward slashes here; the scripts join them per platform.",
+    "node": "runtime/node/node.exe",
+    "headlessShell": "runtime/headless-shell/chrome-headless-shell.exe",
+    "jobHelper": "bin/bogen-job.exe",
+    "launcher": "bin/bogen.cjs"
+  },
+  "electron": {
+    "version": "45.6.1",
+    "chromium": "156.0.8078.129"
+  },
+  "node": {
+    "version": "26.14.0",
+    "url": "https://nodejs.org/dist/v{version}/node-v{version}-win-{arch}.zip",
+    "shasums": "https://nodejs.org/dist/v{version}/SHASUMS256.txt",
+    "sha256": {
+      "x64": "3a86e25cddbf8d669289f91130c59ba6b0d4a0f4726a5a1d85f26ea50806920c"
+    },
+    "bytes": {
+      "x64": 41097160
+    }
+  },
+  "headlessShell": {
+    "version": "158.0.8127.107",
+    "url": "https://storage.googleapis.com/chrome-for-testing-public/{version}/{platform}/chrome-headless-shell-{platform}.zip",
+    "platforms": {
+      "x64": "win64"
+    },
+    "sha256": {
+      "x64": "8d16d67cab7cd6a45a90af8cb56446c02afad7e5d6f2e3741f026054607b7de8"
+    },
+    "revision": "1727472",
+    "bytes": {
+      "x64": 129064493
+    }
+  }
+}

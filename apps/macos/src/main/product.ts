@@ -4,7 +4,7 @@
 // licensed under the GNU General Public License, version 3 or later, with the additional permission for exported work
 // in LICENSE-EXCEPTION.md.
 
-export const SOURCE_URL = 'https://github.com/marselnenaj/bogen-macos';
+export const SOURCE_URL = 'https://github.com/marselnenaj/bogen-desktop';
 
 export interface ProductTerms {
   model: 'free';

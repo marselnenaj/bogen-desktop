@@ -1,0 +1,89 @@
+# Bogen for Windows: the public download, built and checked on a GitHub-hosted Windows runner, started by hand.
+#
+# Flavor `unsigned` (apps/windows/scripts/flavor.mjs): the setup program and the portable zip, not Authenticode signed
+# yet, with no updater of their own. The same native checks as windows.yml run on exactly these files, including the
+# install, update and uninstall acceptance on the runner's disposable profile. The files go into an UNPUBLISHED draft
+# release of this repository; publishing them (to the Bogen release on GitHub and bogen.dev, with SHA256SUMS signed by
+# the release key) is a separate step a person takes after looking at them. No secrets are used here.
+
+name: Windows release (unsigned)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      BOGEN_UPDATE_CHECK: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Install (repository and Windows app)
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix apps/windows --no-audit --no-fund --ignore-scripts
+
+      - name: Job Object helper and pinned runtimes
+        working-directory: apps/windows
+        run: |
+          node scripts/build-native.mjs
+          node scripts/fetch-runtime.mjs --arch x64 --frozen
+
+      - name: Typecheck and Windows tests
+        run: |
+          npm run typecheck
+          npx tsc -p apps/windows/tsconfig.json
+          $env:Path = "$PWD\apps\windows\test\fixtures\offline-bin;$env:Path"
+          $env:BOGEN_JOB_HELPER_UNDER_TEST = "$PWD\apps\windows\out\native\bogen-job.exe"
+          $env:BOGEN_BROWSER = "$PWD\apps\windows\vendor\x64\runtime\headless-shell\chrome-headless-shell.exe"
+          $env:BOGEN_NO_SANDBOX = '0'
+          npx vitest run apps/windows packages/server/test/windows-platform.test.ts `
+            packages/server/test/windows-platform-kinds.test.ts packages/server/test/platform-kinds.test.ts `
+            packages/server/test/windows-runner-probe.test.ts packages/server/test/windows-fonts.test.ts apps/editor/test/kind-platform.test.ts packages/core
+
+      - name: Build, package and make the installer
+        run: |
+          npm run build
+          Push-Location apps/windows
+          node scripts/package.mjs --arch x64 --flavor unsigned
+          node scripts/installer.mjs --arch x64 --flavor unsigned
+          Pop-Location
+
+      - name: Verify the app and the installer natively
+        working-directory: apps/windows
+        run: |
+          $version = (Get-Content ..\..\packages\server\package.json | ConvertFrom-Json).version
+          $setup = "release\unsigned\x64\installer\Bogen-Setup-$version-x64.exe"
+          node scripts/verify-app.mjs --app release\unsigned\x64\Bogen-win32-x64 --installer $setup --disposable-ci --flavor unsigned
+
+      - name: Save as an unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content packages\server\package.json | ConvertFrom-Json).version
+          $dir = "apps\windows\release\unsigned\x64\installer"
+          Get-Content "$dir\SHA256SUMS.txt"
+          $notes = "Unsigned public build of Bogen for Windows $version. Source: ``$env:GITHUB_SHA``. Not published: check the files, sign SHA256SUMS.txt with the release key and attach them to the Bogen release."
+          gh release create "windows-$version-$env:GITHUB_RUN_ID" --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft `
+            --title "Bogen for Windows $version (build $env:GITHUB_RUN_NUMBER)" --notes $notes `
+            "$dir\Bogen-Setup-$version-x64.exe" "$dir\Bogen-$version-x64-portable.zip" "$dir\SHA256SUMS.txt"

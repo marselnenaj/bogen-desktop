@@ -7,6 +7,7 @@ import { MAC_CAPABILITIES, MAC_DISPLAY_PRESETS } from '../mac-theme.ts';
 import { createMacThemeFile, exportMacTheme, isMacThemeChoice, macDisplays, macHost, macThemeInfo, macThemeZip, requireMacTheme } from '../mac-themes.ts';
 import { fileIdArg, type ToolDefiner } from './kit.ts';
 import { themeCreateGuard, type ThemeKind } from './tools-files.ts';
+import { refuseForeignThemeCreation } from '../kind-host.ts';
 
 /** Mac themes: a desktop appearance and an appearance for the person's own apps, designed and exported. Nothing is applied. */
 
@@ -28,7 +29,7 @@ export function registerMacTools(define: ToolDefiner): void {
     new_project: z.boolean().default(false).describe('Make a separate new Mac theme file even when one with this name and scopes exists. Only when the person asks for a separate new theme, never to edit, revise or try an alternative (that is design_branch_create).'),
     copy: z.boolean().default(false).describe('Deprecated: the same as new_project.'),
   }, async ({ name, scopes, appearance, displays, file_id, new_project, copy }, ctx) => {
-    const out = await createMacThemeFile(ctx.app, { ...(name ? { name } : {}), scopes, appearance, ...(displays ? { displays } : {}), ...(file_id ? { fileId: file_id } : {}), newProject: new_project || copy, beforeCreate: themeCreateGuard(ctx, MAC_THEME_KIND, new_project || copy), origin: `agent:${ctx.agent}` });
+    const out = await createMacThemeFile(ctx.app, { ...(name ? { name } : {}), scopes, appearance, ...(displays ? { displays } : {}), ...(file_id ? { fileId: file_id } : {}), newProject: new_project || copy, beforeCreate: () => { refuseForeignThemeCreation(ctx.app, 'mac-theme'); themeCreateGuard(ctx, MAC_THEME_KIND, new_project || copy)(); }, origin: `agent:${ctx.agent}` });
     if (isMacThemeChoice(out)) return { ...out, note: HONEST };
     // The session works in this file from now on, reused or new: a following call without file_id goes here.
     const room = await ctx.room(out.file_id);

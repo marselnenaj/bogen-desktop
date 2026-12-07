@@ -291,6 +291,93 @@ describe('document sync', () => {
     expect(b.peers.stats.hintsSent - hintsB).toBe(0);
   });
 
+  it('a stream of edits to a big file keeps the receiving device mostly idle, and every edit arrives', async () => {
+    const [a, b] = [await boot(), await boot()];
+    await pair(a, b);
+    const id = await createFile(a, 'Big');
+    await until(() => hasFile(b, id), 5000);
+    const room = await roomOf(a, id);
+    const page = room.doc.getPages()[0]!.id;
+    // About 2 MB: copying it to check a batch takes tens of milliseconds, as a big file does on a laptop.
+    room.doc.y.transact(() => {
+      for (let i = 0; i < 3000; i++) room.doc.insert(page, { type: 'text', name: `layer ${i}`, text: `Text of layer ${i}. `.repeat(6), style: { position: 'absolute', left: `${i}px`, top: '0px', width: '100px', height: '20px' } }, undefined, 'agent:seed');
+    }, 'agent:seed');
+    await until(async () => (await roomOf(b, id)).doc.nodes.size >= 3000, 20_000);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const ids = [...room.doc.nodes.keys()].slice(0, 100);
+    const applyMs = b.peers.stats.applyMs;
+    // An agent on a, editing as fast as it can for a few seconds.
+    const started = performance.now();
+    let i = 0;
+    while (performance.now() - started < 3000) {
+      room.doc.y.transact(() => (room.doc.nodes.get(ids[i % ids.length]!) as Y.Map<unknown>).set('name', `edit ${i}`), 'agent:mcp');
+      i++;
+      await new Promise((resolve) => setTimeout(resolve, 2));
+    }
+    const last = ids[(i - 1) % ids.length]!;
+    await until(async () => ((await roomOf(b, id)).doc.nodes.get(last) as Y.Map<unknown>).get('name') === `edit ${i - 1}`, 5000);
+    const elapsed = performance.now() - started;
+    const busy = b.peers.stats.applyMs - applyMs;
+    // Checking each batch copies the whole file. Before, b did that back to back for as long as the stream lasted.
+    expect(busy / elapsed).toBeLessThan(0.5);
+    // And nothing was lost on the way.
+    const there = await roomOf(b, id);
+    for (const node of ids) expect((there.doc.nodes.get(node) as Y.Map<unknown>).get('name')).toBe((room.doc.nodes.get(node) as Y.Map<unknown>).get('name'));
+    // Once the stream ends, b has nothing left to do.
+    const after = b.peers.stats.batchesApplied;
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    expect(b.peers.stats.batchesApplied).toBe(after);
+  }, 60_000);
+
+  it('a full sweep of files that had layers deleted checks nothing and sends nothing back when both sides agree', async () => {
+    const [a, b] = [await boot(), await boot()];
+    await pair(a, b);
+    const ids: string[] = [];
+    for (let f = 0; f < 4; f++) ids.push(await createFile(a, `Deleted in ${f}`));
+    for (const id of ids) {
+      const room = await roomOf(a, id);
+      const gone = await draw(a, id, 'gone');
+      await draw(a, id, 'kept');
+      room.doc.delete([gone], 'agent:test');
+    }
+    // One file open on b, the others only on disk there.
+    await until(async () => ids.every((id) => hasFile(b, id)) && (await layerNames(b, ids[0]!)).join() === 'kept', 8000);
+    await until(async () => {
+      for (const id of ids.slice(1)) {
+        const saved = await b.storage.readDoc(id);
+        if (!saved) return false;
+        const doc = new BogenDoc(new Y.Doc());
+        Y.applyUpdate(doc.y, saved);
+        const names = [...doc.nodes.values()].map((m) => m.get('name')).join();
+        doc.y.destroy();
+        if (names !== 'kept') return false;
+      }
+      return true;
+    }, 8000);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const sweep = (from: BogenServer) => {
+      const manager = from.peers as unknown as { catchUp: (l: unknown, f: boolean) => Promise<void>; links: Map<string, unknown> };
+      return manager.catchUp([...manager.links.values()][0], true);
+    };
+    const checks = [a.peers.stats.checks, b.peers.stats.checks];
+    const posts = [a.peers.stats.syncPosts, b.peers.stats.syncPosts];
+    await sweep(b);
+    await sweep(a);
+    // Before, each file was checked on a copy of the whole file on both sides, and asked for twice.
+    expect([a.peers.stats.checks - checks[0]!, b.peers.stats.checks - checks[1]!]).toEqual([0, 0]);
+    expect([a.peers.stats.syncPosts - posts[0]!, b.peers.stats.syncPosts - posts[1]!]).toEqual([ids.length, ids.length]);
+
+    // A deletion that went past the live link is still found and carried by the next sweep.
+    const room = await roomOf(b, ids[0]!);
+    const kept = room.doc.getChildren(room.doc.getPages()[0]!.id)[0]!.id;
+    b.peers.stats.updatesSent = 0;
+    // As if it came from a itself: the live link does not send it back there.
+    room.doc.y.transact(() => room.doc.nodes.delete(kept), `peer:${a.peers.deviceId}`);
+    expect(b.peers.stats.updatesSent).toBe(0);
+    await sweep(a);
+    expect(await layerNames(a, ids[0]!)).toEqual([]);
+  }, 60_000);
+
   it('undo after a peer update only takes back the local edit', async () => {
     const [a, b] = [await boot(), await boot()];
     await pair(a, b);
