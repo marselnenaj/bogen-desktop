@@ -2,7 +2,8 @@
 # scripts/sync-desktop.mjs, where its dependencies are updated and tested; a pull request here for one of them would
 # be overwritten by the next sync. So Dependabot looks after what only this repository has: the two desktop apps'
 # build tools and the GitHub Actions. Electron, Node and the headless shell are pinned in runtime.json and updated by
-# hand with their hashes, together with the electron package.
+# hand with their hashes, together with the electron package. Security updates (Dependabot alerts) open at once; one for
+# an engine package is fixed in the engine repository and arrives here with the next sync.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -18,6 +19,9 @@ updates:
         update-types: [version-update:semver-major]
     groups:
       desktop-build-tools:
+        patterns: ['*']
+      security:
+        applies-to: security-updates
         patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
