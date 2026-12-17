@@ -1,0 +1,2 @@
+# Default ShellCheck policy for Bogen desktop shell scripts.
+severity=warning

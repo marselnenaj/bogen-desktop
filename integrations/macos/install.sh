@@ -6,7 +6,7 @@
 #
 # Written for the bash 3.2 and BSD tools that a Mac ships with.
 
-set -u
+set -euo pipefail
 
 HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 APP_DIR=${BOGEN_APP_DIR:-$HOME/.local/share/bogen-app}
@@ -19,6 +19,7 @@ PORT=${BOGEN_PORT:-29990}
 MANAGED='Managed by Bogen'
 MIN_NODE_MAJOR=22
 MIN_NODE_MINOR=18
+PUPPETEER_CORE_VERSION='26.0.0'
 PLISTBUDDY=${PLISTBUDDY:-/usr/libexec/PlistBuddy}
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
@@ -67,9 +68,10 @@ node_ok() {
 # A command over ssh and a LaunchAgent both get a short PATH, so this looks where Node
 # managers put it, and through the login shell. The first new enough one wins.
 find_node() {
-  local candidate login
-  login=$("${SHELL:-/bin/zsh}" -lc 'command -v node' 2>/dev/null | tail -n 1)
-  for candidate in "$(command -v node 2>/dev/null)" "$login" /opt/homebrew/bin/node /usr/local/bin/node \
+  local candidate login current_node
+  current_node=$(command -v node 2>/dev/null || true)
+  login=$("${SHELL:-/bin/zsh}" -lc 'command -v node' 2>/dev/null | tail -n 1 || true)
+  for candidate in "$current_node" "$login" /opt/homebrew/bin/node /usr/local/bin/node \
     /opt/homebrew/opt/node@22/bin/node /usr/local/opt/node@22/bin/node "$HOME/.volta/bin/node" \
     "$HOME"/.local/share/mise/installs/node/*/bin/node "$HOME"/.nvm/versions/node/*/bin/node "$HOME"/.asdf/installs/nodejs/*/bin/node; do
     [ -n "$candidate" ] && [ -x "$candidate" ] || continue
@@ -99,20 +101,62 @@ fi
 [ -f "$APP_DIR/editor/index.html" ] || warn "$APP_DIR/editor is missing, so the canvas will not open."
 
 # cli.js is an ES module, which Node only knows from this file. puppeteer-core is left out
-# of the bundle by design: it is what exports and screenshots run on.
+# of the bundle by design: it is what exports and screenshots run on. Always use an exact
+# pinned version and lockfile (never a wildcard).
 if [ ! -f "$APP_DIR/package.json" ]; then
-  cat >"$APP_DIR/package.json" <<JSON
-{ "name": "bogen-app", "private": true, "type": "module", "dependencies": { "puppeteer-core": "*" } }
+  if [ -f "$HERE/package.json" ] && [ -f "$HERE/package-lock.json" ]; then
+    cp "$HERE/package.json" "$APP_DIR/package.json"
+    cp "$HERE/package-lock.json" "$APP_DIR/package-lock.json"
+  else
+    cat >"$APP_DIR/package.json" <<JSON
+{ "name": "bogen-app", "private": true, "type": "module", "dependencies": { "puppeteer-core": "$PUPPETEER_CORE_VERSION" } }
 JSON
+  fi
+elif [ ! -f "$APP_DIR/package-lock.json" ] && [ -f "$HERE/package-lock.json" ] && cmp -s "$APP_DIR/package.json" "$HERE/package.json"; then
+  cp "$HERE/package-lock.json" "$APP_DIR/package-lock.json"
 fi
 if [ -d "$APP_DIR/node_modules/puppeteer-core" ]; then
   say "  puppeteer-core is there"
 elif [ -x "$NODE_DIR/npm" ]; then
-  say "  installing puppeteer-core, for exports and screenshots"
-  (cd "$APP_DIR" && PATH="$NODE_DIR:$PATH" "$NODE_DIR/npm" install --omit=dev --no-audit --no-fund --silent) ||
-    warn "npm install failed. Sync and the editor work; exports and screenshots do not until: cd $APP_DIR && npm install"
+  say "  installing puppeteer-core (locked, --ignore-scripts), for exports and screenshots"
+  if [ -f "$APP_DIR/package-lock.json" ]; then
+    (cd "$APP_DIR" && PATH="$NODE_DIR:$PATH" "$NODE_DIR/npm" ci --omit=dev --ignore-scripts --no-audit --no-fund --silent) ||
+      warn "npm ci failed. Sync and the editor work; exports and screenshots do not until: cd $APP_DIR && npm ci --omit=dev --ignore-scripts"
+  else
+    (cd "$APP_DIR" && PATH="$NODE_DIR:$PATH" "$NODE_DIR/npm" install --omit=dev --ignore-scripts --no-audit --no-fund --silent) ||
+      warn "npm install failed. Sync and the editor work; exports and screenshots do not until: cd $APP_DIR && npm install --omit=dev --ignore-scripts"
+  fi
 else
-  warn "no npm next to $NODE. Sync and the editor work; exports and screenshots do not until: cd $APP_DIR && npm install"
+  warn "no npm next to $NODE. Sync and the editor work; exports and screenshots do not until: cd $APP_DIR && npm ci --omit=dev --ignore-scripts"
+fi
+
+# ---------------------------------------------------------------- session key
+
+# Per-user 0600 32-byte hex secret for loopback auth (macOS has no /proc/net/tcp UID isolation).
+# Stored on disk with mode 0600, never written into the LaunchAgent plist or CLI arguments.
+SESSION_KEY_FILE=$APP_DIR/session.key
+SESSION_TOKEN=""
+if [ -f "$SESSION_KEY_FILE" ]; then
+  chmod 600 "$SESSION_KEY_FILE"
+  existing_key=$(tr -d '\r\n ' <"$SESSION_KEY_FILE" || true)
+  case $existing_key in
+  '' | *[!0-9a-f]*) ;;
+  *)
+    if [ "${#existing_key}" -eq 64 ]; then
+      SESSION_TOKEN=$existing_key
+    fi
+    ;;
+  esac
+fi
+if [ -z "$SESSION_TOKEN" ]; then
+  SESSION_TOKEN=$("$NODE" -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')
+  (
+    umask 077
+    tmp_key="${SESSION_KEY_FILE}.$$.tmp"
+    printf '%s\n' "$SESSION_TOKEN" >"$tmp_key"
+    chmod 600 "$tmp_key"
+    mv -f "$tmp_key" "$SESSION_KEY_FILE"
+  )
 fi
 
 # ---------------------------------------------------------------- CLI
@@ -120,6 +164,20 @@ fi
 step "CLI"
 wrapper_body="#!/bin/sh
 # $MANAGED integrations/macos.
+set -eu
+if [ -z \"\${BOGEN_URL:-}\" ] && [ -z \"\${BOGEN_TOKEN:-}\" ] && [ -f '$SESSION_KEY_FILE' ]; then
+  IFS= read -r _bogen_key <'$SESSION_KEY_FILE' || _bogen_key=''
+  _bogen_key=\$(printf '%s' \"\$_bogen_key\" | /usr/bin/tr -d '\\r\\n ')
+  case \$_bogen_key in
+  '' | *[!0-9a-f]*) ;;
+  *)
+    if [ \"\${#_bogen_key}\" -eq 64 ]; then
+      BOGEN_TOKEN=\$_bogen_key
+      export BOGEN_TOKEN
+    fi
+    ;;
+  esac
+fi
 exec '$NODE' '$APP_DIR/cli.js' \"\$@\""
 printf '%s\n' "$wrapper_body" >"$APP_DIR/bogen"
 chmod 755 "$APP_DIR/bogen"
@@ -146,6 +204,8 @@ if [ "$WITH_SERVICE" = 1 ]; then
     <string>$PORT</string>
 "
   fi
+  # Runs via $APP_DIR/bogen so BOGEN_TOKEN is loaded from the 0600 session.key into the environment,
+  # never embedded in the plist or process command line.
   cat >"$AGENT_PLIST" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -156,8 +216,7 @@ if [ "$WITH_SERVICE" = 1 ]; then
   <string>$AGENT_LABEL</string>
   <key>ProgramArguments</key>
   <array>
-    <string>$(xml_escape "$NODE")</string>
-    <string>$(xml_escape "$APP_DIR/cli.js")</string>
+    <string>$(xml_escape "$APP_DIR/bogen")</string>
     <string>serve</string>
     <string>--tailnet</string>
 ${port_args}  </array>
@@ -181,7 +240,7 @@ ${port_args}  </array>
 PLIST
   plutil -lint "$AGENT_PLIST" >/dev/null || die "$AGENT_PLIST is not valid"
   DOMAIN=gui/$(id -u)
-  launchctl bootout "$DOMAIN/$AGENT_LABEL" >/dev/null 2>&1
+  launchctl bootout "$DOMAIN/$AGENT_LABEL" >/dev/null 2>&1 || true
   if ! launchctl bootstrap "$DOMAIN" "$AGENT_PLIST"; then
     # Over ssh with nobody logged in at the Mac there is no gui domain.
     DOMAIN=user/$(id -u)
@@ -190,14 +249,14 @@ PLIST
   say "  loaded $AGENT_LABEL in $DOMAIN"
   up=0
   for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
-    if curl -fsS -m 1 -o /dev/null "http://127.0.0.1:$PORT/api/status" 2>/dev/null; then
+    if printf 'header = "Authorization: Bearer %s"\n' "$SESSION_TOKEN" | curl -fsS -m 1 -K - -o /dev/null "http://127.0.0.1:$PORT/api/status" 2>/dev/null; then
       up=1
       break
     fi
     sleep 1
   done
   [ "$up" = 1 ] || die "The server did not answer on port $PORT. See $LOG_DIR/server.log"
-  say "  the server answers on http://127.0.0.1:$PORT"
+  say "  the server answers on http://127.0.0.1:$PORT (protected by $SESSION_KEY_FILE)"
 fi
 
 # ---------------------------------------------------------------- app
@@ -219,7 +278,7 @@ on open theFiles
 	end repeat
 end open
 APPLESCRIPT
-  osacompile -o "$stage/Bogen.app" "$script" || return 1
+  osacompile -o "$stage/Bogen.app" "$script" || { rm -rf "$stage"; return 1; }
   sed -e "s|@PORT@|$PORT|" "$HERE/bogen-open.in" >"$stage/Bogen.app/Contents/Resources/bogen-open"
   chmod 755 "$stage/Bogen.app/Contents/Resources/bogen-open"
 
@@ -229,14 +288,14 @@ APPLESCRIPT
     icons=$stage/bogen.iconset
     mkdir -p "$icons"
     for size in 16 32 128 256 512; do
-      sips -z "$size" "$size" "$icon_source" --out "$icons/icon_${size}x${size}.png" >/dev/null 2>&1
-      sips -z $((size * 2)) $((size * 2)) "$icon_source" --out "$icons/icon_${size}x${size}@2x.png" >/dev/null 2>&1
+      sips -z "$size" "$size" "$icon_source" --out "$icons/icon_${size}x${size}.png" >/dev/null 2>&1 || true
+      sips -z $((size * 2)) $((size * 2)) "$icon_source" --out "$icons/icon_${size}x${size}@2x.png" >/dev/null 2>&1 || true
     done
     iconutil -c icns -o "$stage/Bogen.app/Contents/Resources/applet.icns" "$icons" 2>/dev/null || warn "could not make the icon"
   fi
 
   if [ -x "$PLISTBUDDY" ]; then
-    "$PLISTBUDDY" -c "Delete :CFBundleIdentifier" "$stage/Bogen.app/Contents/Info.plist" >/dev/null 2>&1
+    "$PLISTBUDDY" -c "Delete :CFBundleIdentifier" "$stage/Bogen.app/Contents/Info.plist" >/dev/null 2>&1 || true
     "$PLISTBUDDY" -c "Add :CFBundleIdentifier string dev.bogen.app" "$stage/Bogen.app/Contents/Info.plist" ||
       warn "could not set the bundle id"
     "$PLISTBUDDY" -c "Merge $HERE/document-types.plist" "$stage/Bogen.app/Contents/Info.plist" ||
@@ -245,13 +304,17 @@ APPLESCRIPT
     warn "no PlistBuddy, so Bogen.app does not claim .bogen files"
   fi
   # Editing the bundle broke the signature osacompile made.
-  command -v codesign >/dev/null && codesign --force --deep -s - "$stage/Bogen.app" >/dev/null 2>&1
+  if command -v codesign >/dev/null; then
+    codesign --force --deep -s - "$stage/Bogen.app" >/dev/null 2>&1 || warn "could not ad-hoc sign Bogen.app"
+  fi
 
   mkdir -p "$(dirname -- "$BUNDLE")"
   rm -rf "$BUNDLE"
-  mv "$stage/Bogen.app" "$BUNDLE" || return 1
+  mv "$stage/Bogen.app" "$BUNDLE" || { rm -rf "$stage"; return 1; }
   rm -rf "$stage"
-  [ -x "$LSREGISTER" ] && "$LSREGISTER" -f "$BUNDLE" >/dev/null 2>&1
+  if [ -x "$LSREGISTER" ]; then
+    "$LSREGISTER" -f "$BUNDLE" >/dev/null 2>&1 || true
+  fi
   return 0
 }
 

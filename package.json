@@ -22,11 +22,14 @@
     "version:set": "node scripts/set-version.mjs",
     "check:release-source": "node scripts/check-release-source.mjs",
     "check:docs": "tsx scripts/gen-docs-reference.ts --check && node scripts/check-doc-links.mjs && node scripts/gen-third-party-notices.mjs --check",
-    "check:exact": "node --import tsx scripts/check-exact-export.ts"
+    "check:exact": "node --import tsx scripts/check-exact-export.ts",
+    "lint": "oxlint -c .oxlintrc.json --quiet apps/macos/src apps/windows/src apps/shared/src packages/core/src packages/server/src apps/editor/src",
+    "lint:shell": "bash -n install.sh integrations/macos/install.sh integrations/macos/uninstall.sh integrations/macos/deploy.sh integrations/macos/bogen-open.in integrations/omarchy/install.sh integrations/omarchy/uninstall.sh integrations/omarchy/deploy.sh && sh -n apps/macos/resources/bin/bogen"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
     "@vue/compiler-sfc": "^3.5.47",
+    "oxlint": "1.98.0",
     "svelte": "^5.60.1",
     "typescript": "^5.9",
     "vitest": "^5.1.2"

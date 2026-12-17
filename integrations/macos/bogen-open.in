@@ -3,12 +3,36 @@
 # Opens the Bogen window, starting the server first if it is down. With a path, opens that
 # .bogen file. Chrome, Chromium, Edge and Brave give a window with no browser around it;
 # any other browser gets a tab.
-URL=http://127.0.0.1:@PORT@
+set -euo pipefail
 
-up() { /usr/bin/curl -fsS -m 1 -o /dev/null "$URL/api/status" 2>/dev/null; }
+URL=http://127.0.0.1:@PORT@
+APP_DIR=${BOGEN_APP_DIR:-$HOME/.local/share/bogen-app}
+SESSION_KEY_FILE=$APP_DIR/session.key
+SESSION_TOKEN=""
+if [ -f "$SESSION_KEY_FILE" ]; then
+  _key=$(/usr/bin/tr -d '\r\n ' <"$SESSION_KEY_FILE" || true)
+  case $_key in
+  '' | *[!0-9a-f]*) ;;
+  *)
+    if [ "${#_key}" -eq 64 ]; then
+      SESSION_TOKEN=$_key
+    fi
+    ;;
+  esac
+fi
+
+auth_curl() {
+  if [ -n "$SESSION_TOKEN" ]; then
+    printf 'header = "Authorization: Bearer %s"\n' "$SESSION_TOKEN" | /usr/bin/curl -K - "$@"
+  else
+    /usr/bin/curl "$@"
+  fi
+}
+
+up() { auth_curl -fsS -m 1 -o /dev/null "$URL/api/status" 2>/dev/null; }
 
 if ! up; then
-  /bin/launchctl kickstart "gui/$(id -u)/dev.bogen.server" >/dev/null 2>&1
+  /bin/launchctl kickstart "gui/$(id -u)/dev.bogen.server" >/dev/null 2>&1 || true
   for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
     up && break
     /bin/sleep 0.5
@@ -17,9 +41,9 @@ fi
 
 target=$URL
 if [ -n "${1:-}" ] && up; then
-  id=$(/usr/bin/curl -fsS -m 30 -X POST -H 'Content-Type: application/octet-stream' \
+  id=$(auth_curl -fsS -m 30 -X POST -H 'Content-Type: application/octet-stream' \
     -H "X-Bogen-Filename: $(/usr/bin/basename -- "$1")" --data-binary "@$1" \
-    "$URL/api/files/import" 2>/dev/null | /usr/bin/sed -n 's/.*"id":"\([^"]*\)".*/\1/p')
+    "$URL/api/files/import" 2>/dev/null | /usr/bin/sed -n 's/.*"id":"\([^"]*\)".*/\1/p' || true)
   [ -n "$id" ] && target="$URL/#/file/$id"
 fi
 

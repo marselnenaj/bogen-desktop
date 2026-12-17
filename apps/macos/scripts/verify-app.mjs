@@ -175,7 +175,7 @@ async function cleanUp(roots, failure) {
 if (native) {
   const home = mkdtempSync(join(tmpdir(), 'bogen-verify-'));
   const port = await freePort();
-  const env = offline({ BOGEN_HOME: join(home, 'data'), BOGEN_PORT: String(port), BOGEN_WELCOME: '0' });
+  const env = offline({ HOME: home, BOGEN_HOME: join(home, 'data'), BOGEN_PORT: String(port), BOGEN_WELCOME: '0' });
   const launcher = join(resources, 'bin', 'bogen');
   let server;
   let mcp = null;
@@ -226,9 +226,32 @@ if (values.gui) {
   try {
     gui = spawn(join(contents, 'MacOS', runtime.productName), [], { env: offline({ BOGEN_APP_HOME: home }), stdio: 'inherit' });
     const exited = new Promise((r) => gui.once('exit', r));
-    const status = await waitFor(async () => (await fetch(`http://127.0.0.1:${port}/api/status`)).json(), 60_000, 'the app to start its server');
+    const keyFile = join(support, 'session.key');
+    const key = await waitFor(async () => {
+      const k = readFileSync(keyFile, 'utf8').trim();
+      return /^[0-9a-f]{64}$/.test(k) ? k : null;
+    }, 30_000, 'the app to make its 0600 access key');
+    must((statSync(keyFile).mode & 0o777) === 0o600, 'session.key has 0600 permissions');
+    const status = await waitFor(async () => {
+      const r = await fetch(`http://127.0.0.1:${port}/api/status`, { headers: { Authorization: `Bearer ${key}` } });
+      return r.ok ? r.json() : null;
+    }, 60_000, 'the app to start its server');
     serverPid = status.pid;
     must(/^[0-9a-f]{32}$/.test(status.instance ?? ''), `the app started its own server (pid ${status.pid}, instance ${status.instance})`);
+    const base = `http://127.0.0.1:${port}`;
+    for (const [path, init] of [
+      ['/api/status', {}],
+      ['/', {}],
+      ['/api/files', {}],
+      ['/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'verify', version: '1' } } }) }],
+    ]) {
+      const anon = await fetch(`${base}${path}`, init);
+      must(anon.status === 401, `anonymous ${init.method ?? 'GET'} ${path} is refused (${anon.status})`);
+      const wrong = await fetch(`${base}${path}`, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${'0'.repeat(64)}` } });
+      must(wrong.status === 401, `wrong key on ${path} is refused (${wrong.status})`);
+    }
+    must(!readFileSync(join(home, 'Library', 'Logs', 'Bogen', 'app.log'), 'utf8').includes(key), 'app.log does not contain the access key');
+    must(!readFileSync(join(home, 'Library', 'Logs', 'Bogen', 'backend.log'), 'utf8').includes(key), 'backend.log does not contain the access key');
     // The server answers a moment before the app has seen it answer; the app writes cli.env once it has (phase ready).
     await waitForFile(() => readFileSync(join(support, 'cli.env'), 'utf8'), (text) => text.includes(`BOGEN_PORT=${port}`), 'the app to write the launcher environment (cli.env)', procDeps, 20_000);
     ok('the app wrote the launcher environment');

@@ -128,9 +128,10 @@ async function settings(): Promise<void> {
     ),
     el('h2', { textContent: 'Server' }),
     el('section', { className: 'box' },
-      row('Port', 'The design server listens on 127.0.0.1 only. Device sync over Tailscale is turned on per device in the editor, under Devices.', port, button('Apply', () => {
+      row('Port', 'The design server listens on 127.0.0.1 only and answers only with Bogen’s access key. Device sync over Tailscale is turned on per device in the editor, under Devices.', port, button('Apply', () => {
         void api.invoke('settings:set', { port: Number(port.value) }).then(() => say(`Restarting on port ${port.value}…`)).catch((e: Error) => say(e.message, true));
       })),
+      row('Access key', 'Agents and windows of this app use a 0600 key kept in ~/Library/Application Support/Bogen. Make a new one if you think another program has read it; connected agents reconnect when they next start.', button('Reset Access', () => void api.invoke('settings:reset-access').then((r) => say((r as { message: string }).message)))),
       row('Data folder', s.data, button('Show in Finder', () => void api.invoke('settings:reveal-data'))),
       row('Logs', s.logs, button('Show in Finder', () => void api.invoke('shell:show-logs'))),
     ),

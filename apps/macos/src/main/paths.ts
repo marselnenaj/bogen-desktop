@@ -1,9 +1,10 @@
 // Where Bogen for macOS keeps things. Pure: tests call it with any home folder.
 //
-// ~/Library/Application Support/Bogen        Electron's own profile (localStorage, IndexedDB of the editor), settings
-// ~/Library/Application Support/Bogen/data   BOGEN_HOME: designs, assets, history, pairings. Same format as on Omarchy
-// ~/Library/Caches/Bogen                     things that may be thrown away: crash dumps, the backend's temp files
-// ~/Library/Logs/Bogen                       backend.log (rotated), app.log
+// ~/Library/Application Support/Bogen              Electron's own profile (localStorage, IndexedDB of the editor), settings
+// ~/Library/Application Support/Bogen/data         BOGEN_HOME: designs, assets, history, pairings. Same format as on Omarchy
+// ~/Library/Application Support/Bogen/session.key  the app's 0600 server secret (session-key.ts); cli.env holds only the port & app id
+// ~/Library/Caches/Bogen                           things that may be thrown away: crash dumps, the backend's temp files
+// ~/Library/Logs/Bogen                             backend.log (rotated), app.log
 //
 // Nothing here points at ~/.local/share/bogen, where the Linux build and the old script install keep their data.
 // That folder is only ever read, when the person asks to import from it.
@@ -21,6 +22,8 @@ export interface AppPaths {
   settings: string;
   /** Read by the `bogen` launcher in the bundle: the port, so terminal agents find the app's server. */
   cliEnv: string;
+  /** The app's 0600 per-user server secret, read by the launcher. Never in a URL, a log or a client's config. */
+  sessionKey: string;
   backendLog: string;
   /** Where the script install (integrations/macos) and the Linux build keep data. Only read, for an import. */
   legacyData: string;
@@ -38,6 +41,7 @@ export function macPaths(home: string, product = PRODUCT): AppPaths {
     logs,
     settings: join(support, 'settings.json'),
     cliEnv: join(support, 'cli.env'),
+    sessionKey: join(support, 'session.key'),
     backendLog: join(logs, 'backend.log'),
     legacyData: join(home, '.local', 'share', 'bogen'),
   };

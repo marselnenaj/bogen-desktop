@@ -19,8 +19,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE_ONLY = ['scripts/voice-harness/', 'docs/teams.md'];
 /** Owned by the desktop repository: never written or deleted by this script. */
 const DESKTOP_OWNED = [
-  '.github/', '.editorconfig', 'README.md', 'CHANGELOG.md', 'docs/guide/changelog.md',
-  'apps/macos/', 'apps/windows/', 'docs/macos/', 'docs/windows/', 'integrations/macos/', 'integrations/windows/',
+  '.github/', '.editorconfig', '.oxlintrc.json', '.shellcheckrc', 'README.md', 'CHANGELOG.md', 'docs/guide/changelog.md',
+  'apps/macos/', 'apps/windows/', 'apps/shared/', 'docs/macos/', 'docs/windows/', 'integrations/macos/', 'integrations/windows/',
 ];
 /** Folders whose every file comes from the engine: a file there that the engine no longer has is removed. */
 const ENGINE_DIRS = ['packages/', 'apps/editor/', 'scripts/', 'docs/guide/', 'integrations/omarchy/', 'integrations/arch/'];

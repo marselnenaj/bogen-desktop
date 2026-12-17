@@ -1,7 +1,9 @@
-# Bogen for macOS: one bounded validation run on a GitHub-hosted Mac, started by hand only.
+# Bogen for macOS: one bounded validation run on a GitHub-hosted Mac, for every change that reaches the macOS app
+# (its own folder, shared desktop code, the engine, the lockfiles, this workflow), and by hand.
 #
 # It builds and tests; it never signs for distribution, notarizes or publishes a release, and uses no Apple secrets.
-# Development DMGs go to a short-lived workflow artifact, or an explicitly requested private draft release.
+# Development DMGs go to a short-lived workflow artifact, or (only on manual workflow_dispatch with private_draft=true)
+# a separate job with contents: write saves them to an unpublished private draft release.
 # Steps and what each proves are in docs/macos/building.md. Actions are pinned to commit SHAs; runtimes are fetched
 # --frozen against the hashes pinned in apps/macos/runtime.json.
 
@@ -18,18 +20,35 @@ on:
         description: Save DMGs in an unpublished draft (private repositories only; avoids Actions artifact quota)
         type: boolean
         default: false
+  pull_request:
+    paths:
+      - apps/macos/**
+      - apps/shared/**
+      - packages/**
+      - apps/editor/**
+      - scripts/shipped-packages.mjs
+      - package-lock.json
+      - .github/workflows/macos.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/macos/**
+      - apps/shared/**
+      - packages/**
+      - apps/editor/**
+      - scripts/shipped-packages.mjs
+      - package-lock.json
+      - .github/workflows/macos.yml
 
 permissions:
   contents: read
 
 concurrency:
-  group: macos-validation
+  group: macos-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   macos:
-    permissions:
-      contents: write # Only the opt-in private draft step uses the token; checkout never persists credentials.
     runs-on: macos-15
     timeout-minutes: 60
     env:
@@ -55,9 +74,11 @@ jobs:
       - name: Install (repository)
         run: npm ci --no-audit --no-fund
 
+      # No install scripts: Electron's binary is fetched by @electron/packager (checksummed) and esbuild works from its
+      # platform package, matching apps/windows.
       - name: Install (macOS app)
         working-directory: apps/macos
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund --ignore-scripts
 
       - name: Fetch pinned runtimes (Node, headless shell) and verify them
         working-directory: apps/macos
@@ -75,7 +96,7 @@ jobs:
           export PATH="$PWD/apps/macos/test/fixtures/offline-bin:$PATH"
           export BOGEN_BROWSER="$PWD/apps/macos/vendor/arm64/runtime/headless-shell/chrome-headless-shell"
           export BOGEN_NO_SANDBOX=0
-          npx vitest run apps/macos packages/server/test/memory-pressure.test.ts packages/server/test/supervised-serve.test.ts \
+          npx vitest run apps/shared apps/macos packages/server/test/memory-pressure.test.ts packages/server/test/supervised-serve.test.ts \
             packages/server/test/daemon-probe.test.ts packages/server/test/updates.test.ts packages/server/test/server.test.ts \
             packages/server/test/relay.test.ts packages/server/test/agents.test.ts packages/server/test/peers.test.ts \
             packages/server/test/large-file-rendering.test.ts packages/server/test/large-file-mac.test.ts \
@@ -123,7 +144,7 @@ jobs:
         run: node scripts/verify-dmg.mjs --dmg "release/dev/$(node -p "'Bogen-' + require('../../packages/server/package.json').version + '-arm64-dev-unsigned.dmg'")"
 
       - name: Intel app (structural checks only)
-        if: ${{ inputs.include_x64 }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.include_x64 }}
         working-directory: apps/macos
         run: |
           node scripts/fetch-runtime.mjs --arch x64 --frozen
@@ -140,15 +161,26 @@ jobs:
           shasum -a 256 vendor/cache/*.tar.gz vendor/cache/*.zip 2>/dev/null || true
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !inputs.private_draft }}
         with:
           name: bogen-macos-dev-unsigned
           path: apps/macos/release/dev/*.dmg
           retention-days: 5
           if-no-files-found: error
 
+  private-draft:
+    needs: macos
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.private_draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: bogen-macos-dev-unsigned
+          path: dmgs
+
       - name: Save development DMGs in a private draft
-        if: ${{ inputs.private_draft }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -161,4 +193,4 @@ jobs:
           gh release create "macos-dev-$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --draft --prerelease \
             --title "Bogen macOS development $GITHUB_RUN_NUMBER" \
-            --notes-file "$RUNNER_TEMP/bogen-macos-notes.md" apps/macos/release/dev/*.dmg
+            --notes-file "$RUNNER_TEMP/bogen-macos-notes.md" dmgs/*.dmg

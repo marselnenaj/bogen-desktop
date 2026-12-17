@@ -89,11 +89,20 @@ mkdir "$stage/macos"
 cp "$HERE/install.sh" "$HERE/uninstall.sh" "$HERE/bogen-open.in" "$HERE/document-types.plist" "$HERE/README.md" "$stage/macos/"
 cp "$REPO/integrations/omarchy/assets/bogen.png" "$stage/macos/bogen.png"
 chmod 755 "$stage/macos/install.sh" "$stage/macos/uninstall.sh"
-# What the bundle leaves out or reads from disk at run time, pinned to what was built against.
-deps=$(node -e 'const [r, ...n] = process.argv.slice(1); process.stdout.write(JSON.stringify(Object.fromEntries(n.map((d) => [d, require(`${r}/node_modules/${d}/package.json`).version]))))' "$REPO" puppeteer-core esbuild tailwindcss)
-cat >"$stage/package.json" <<JSON
-{ "name": "bogen-app", "private": true, "type": "module", "dependencies": $deps }
-JSON
+# What the bundle leaves out or reads from disk at run time, pinned with a lockfile from root package-lock.json.
+node --input-type=module -e '
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const [repo, stage, ...names] = process.argv.slice(1);
+const { runtimeShrinkwrap } = await import(pathToFileURL(join(repo, "scripts", "shipped-packages.mjs")).href);
+const rootLock = JSON.parse(readFileSync(join(repo, "package-lock.json"), "utf8"));
+const deps = Object.fromEntries(names.map((d) => [d, rootLock.packages[`node_modules/${d}`].version]));
+const manifest = { name: "bogen-app", private: true, version: "0.5.0", type: "module", dependencies: deps, engines: { node: ">=22.18" } };
+const lock = runtimeShrinkwrap(repo, manifest);
+writeFileSync(join(stage, "package.json"), JSON.stringify(manifest, null, 2) + "\n");
+writeFileSync(join(stage, "package-lock.json"), JSON.stringify(lock, null, 2) + "\n");
+' "$REPO" "$stage" puppeteer-core esbuild tailwindcss
 
 ssh "$host" "mkdir -p ~/$REMOTE_APP"
 if command -v rsync >/dev/null && ssh "$host" 'command -v rsync' >/dev/null 2>&1; then

@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "env": {
+    "es2024": true,
+    "node": true,
+    "browser": true
+  },
+  "categories": {
+    "correctness": "warn"
+  },
+  "rules": {
+    "no-control-regex": "off"
+  },
+  "overrides": [
+    {
+      "files": [
+        "apps/macos/src/**/*.ts",
+        "apps/windows/src/**/*.ts",
+        "apps/shared/src/**/*.ts"
+      ],
+      "rules": {
+        "no-unused-vars": "error",
+        "no-eval": "error",
+        "no-implied-eval": "error",
+        "no-new-func": "error",
+        "no-debugger": "error",
+        "no-dupe-keys": "error",
+        "no-dupe-else-if": "error",
+        "no-unreachable": "error",
+        "no-unsafe-finally": "error",
+        "no-unsafe-negation": "error",
+        "valid-typeof": "error"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/out/**",
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/release/**"
+  ]
+}

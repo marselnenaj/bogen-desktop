@@ -48,11 +48,11 @@ jobs:
       - name: Install locked dependencies
         run: |
           npm ci --no-audit --no-fund
-          npm ci --prefix apps/macos --no-audit --no-fund
+          npm ci --prefix apps/macos --no-audit --no-fund --ignore-scripts
       - name: OTA and app regression tests
         run: |
           export PATH="$PWD/apps/macos/test/fixtures/offline-bin:$PATH"
-          npx vitest run apps/macos packages/core packages/server/test/updates.test.ts packages/server/test/release.test.ts
+          npx vitest run apps/shared apps/macos packages/core packages/server/test/updates.test.ts packages/server/test/release.test.ts
       - name: Prepare temporary signing credentials
         env:
           CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}

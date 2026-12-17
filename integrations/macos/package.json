@@ -1,0 +1,12 @@
+{
+  "name": "bogen-app",
+  "private": true,
+  "version": "0.5.0",
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "26.0.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

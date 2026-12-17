@@ -14,8 +14,9 @@
 // Pure apart from the injected dependencies; tests run it on Linux against real child processes.
 
 import type { ChildProcess, SpawnOptions } from 'node:child_process';
+import { probeBogen, type ProbeAnswer } from '../../../shared/src/probe.ts';
 
-export type ProbeAnswer = { kind: 'bogen'; pid?: number; instance?: string; version: string } | { kind: 'other' } | { kind: 'none' } | { kind: 'busy' };
+export { probeBogen, type ProbeAnswer };
 
 export type Phase = 'idle' | 'starting' | 'ready' | 'restarting' | 'failed' | 'stopping' | 'stopped';
 
@@ -158,7 +159,7 @@ export class Backend {
       answer = await this.deps.probe(port);
     }
     if (answer.kind === 'bogen') return this.fail({ code: 'port-bogen', port, version: answer.version, ...(answer.pid ? { pid: answer.pid } : {}) });
-    if (answer.kind === 'other' || answer.kind === 'busy') return this.fail({ code: 'port-other', port });
+    if (answer.kind === 'other' || answer.kind === 'busy' || answer.kind === 'locked') return this.fail({ code: 'port-other', port });
 
     // Whatever an earlier server of ours left running in groups of its own (it is not running now: the port is free).
     await this.reapNow();
@@ -300,29 +301,11 @@ export class Backend {
   }
 }
 
-/** Asks `/api/status` on the loopback port, the way the CLI's own probe does. */
-export async function probeBogen(port: number, timeoutMs = 2000, fetchImpl: typeof fetch = fetch): Promise<ProbeAnswer> {
-  try {
-    const res = await fetchImpl(`http://127.0.0.1:${port}/api/status`, { signal: AbortSignal.timeout(timeoutMs) });
-    if (!res.ok) return { kind: 'other' };
-    const body = await res.json().catch(() => null) as { version?: unknown; pid?: unknown; instance?: unknown } | null;
-    if (!body || typeof body.version !== 'string') return { kind: 'other' };
-    return { kind: 'bogen', version: body.version, ...(typeof body.pid === 'number' ? { pid: body.pid } : {}), ...(typeof body.instance === 'string' ? { instance: body.instance } : {}) };
-  } catch (e) {
-    const name = (e as Error).name;
-    if (name === 'TimeoutError' || name === 'AbortError') return { kind: 'busy' };
-    const code = (e as { cause?: { code?: string } }).cause?.code;
-    // Refused or unreachable: free. Anything stranger (a TLS server, garbage) means another program.
-    if (code === 'ECONNREFUSED' || code === 'EADDRNOTAVAIL') return { kind: 'none' };
-    return { kind: 'other' };
-  }
-}
-
 /** Human words for a failure, for the error screen. */
 export function describeFailure(r: FailReason): { title: string; detail: string; choices: ('retry' | 'other-port' | 'logs' | 'quit')[] } {
   switch (r.code) {
     case 'port-other':
-      return { title: `Port ${r.port} is used by another program`, detail: `Bogen listens on 127.0.0.1:${r.port}, and another program answers there. Bogen does not stop programs it did not start. Pick another port, or quit that program and try again.`, choices: ['other-port', 'retry', 'quit'] };
+      return { title: `Port ${r.port} is used by another program`, detail: `Bogen listens on 127.0.0.1:${r.port}, and another program answers there (it may be a Bogen started with its own token, from Terminal or another macOS account). Bogen does not stop programs it did not start. Pick another port, or quit that program and try again.`, choices: ['other-port', 'retry', 'quit'] };
     case 'port-bogen':
       return { title: `Another Bogen already runs on port ${r.port}`, detail: `A Bogen server (version ${r.version}${r.pid ? `, pid ${r.pid}` : ''}) that this app did not start answers on 127.0.0.1:${r.port}, for example one from the script install (LaunchAgent dev.bogen.server) or a \`bogen serve\` in a terminal. It keeps its designs in another folder. Stop it there, or let this app use another port.`, choices: ['other-port', 'retry', 'quit'] };
     case 'exited':

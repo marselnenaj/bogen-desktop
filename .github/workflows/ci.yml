@@ -11,7 +11,11 @@ concurrency:
 jobs:
   source-and-package:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      BOGEN_UPDATE_CHECK: 'off'
+      BOGEN_BROWSER: /nonexistent
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -21,12 +25,86 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --no-fund --no-audit
+      - name: Install desktop app dev dependencies (--ignore-scripts)
+        run: |
+          npm ci --prefix apps/macos --no-fund --no-audit --ignore-scripts
+          npm ci --prefix apps/windows --no-fund --no-audit --ignore-scripts
       - run: npm run check:release-source
       - run: node scripts/check-asset-provenance.mjs
-      - run: npm run typecheck
+      - name: Lint JS/TS and shell scripts
+        run: |
+          npm run lint
+          npm run lint:shell
+          shellcheck -S error install.sh integrations/macos/install.sh integrations/macos/uninstall.sh integrations/macos/deploy.sh integrations/macos/bogen-open.in integrations/omarchy/install.sh integrations/omarchy/uninstall.sh integrations/omarchy/deploy.sh apps/macos/resources/bin/bogen
+      - name: Typecheck engine and desktop apps
+        run: |
+          npm run typecheck
+          npx tsc -p apps/macos/tsconfig.json
+          npx tsc -p apps/windows/tsconfig.json
       - run: npm run build
       - run: npm run check:docs
-      - name: Core, editor and distribution contracts
-        run: npx vitest run packages/core/test apps/editor/test packages/server/test/release.test.ts packages/server/test/release-recovery.test.ts packages/server/test/settings-startup.test.ts packages/server/test/screen-previews.test.ts packages/server/test/canvas-plan.test.ts packages/server/test/updates.test.ts packages/server/test/phone.test.ts packages/server/test/peers.test.ts
+      - name: Core, editor, desktop shared/unit, and non-browser server suites
+        run: |
+          export PATH="$PWD/apps/macos/test/fixtures/offline-bin:$PATH"
+          npx vitest run \
+            packages/core/test \
+            apps/editor/test \
+            apps/shared/test \
+            apps/macos/test \
+            apps/windows/test \
+            packages/server/test \
+            --exclude apps/macos/test/verify-engine.test.ts \
+            --exclude packages/server/test/a11y.test.ts \
+            --exclude packages/server/test/agent-collab.test.ts \
+            --exclude packages/server/test/agent-features.test.ts \
+            --exclude packages/server/test/agent-loop.test.ts \
+            --exclude packages/server/test/agent-reports.test.ts \
+            --exclude packages/server/test/agents.test.ts \
+            --exclude packages/server/test/brand-from-url.test.ts \
+            --exclude packages/server/test/brand-voice.test.ts \
+            --exclude packages/server/test/brand.test.ts \
+            --exclude packages/server/test/browser-extension.test.ts \
+            --exclude packages/server/test/capture.test.ts \
+            --exclude packages/server/test/code-components.test.ts \
+            --exclude packages/server/test/compliance.test.ts \
+            --exclude packages/server/test/components.test.ts \
+            --exclude packages/server/test/critique-wait.test.ts \
+            --exclude packages/server/test/custom-checks.test.ts \
+            --exclude packages/server/test/design-branch-compare.test.ts \
+            --exclude packages/server/test/design-critique.test.ts \
+            --exclude packages/server/test/design-quality.test.ts \
+            --exclude packages/server/test/diagram.test.ts \
+            --exclude packages/server/test/drift.test.ts \
+            --exclude packages/server/test/figma-edge.test.ts \
+            --exclude packages/server/test/formats-tools.test.ts \
+            --exclude packages/server/test/images.test.ts \
+            --exclude packages/server/test/large-file-rendering.test.ts \
+            --exclude packages/server/test/layer-rules.test.ts \
+            --exclude packages/server/test/layout-map.test.ts \
+            --exclude packages/server/test/lint.test.ts \
+            --exclude packages/server/test/mcp-ergonomics.test.ts \
+            --exclude packages/server/test/omarchy-collection.test.ts \
+            --exclude packages/server/test/omarchy-portrait-runtime.test.ts \
+            --exclude packages/server/test/omarchy-themes.test.ts \
+            --exclude packages/server/test/pdf-import.test.ts \
+            --exclude packages/server/test/prototype-tools.test.ts \
+            --exclude packages/server/test/publish-check.test.ts \
+            --exclude packages/server/test/publish.test.ts \
+            --exclude packages/server/test/pull-requests.test.ts \
+            --exclude packages/server/test/replay.test.ts \
+            --exclude packages/server/test/repo-round-trip.test.ts \
+            --exclude packages/server/test/restyle.test.ts \
+            --exclude packages/server/test/revision-entry.test.ts \
+            --exclude packages/server/test/rule-contrast.test.ts \
+            --exclude packages/server/test/server.test.ts \
+            --exclude packages/server/test/svg-verify.test.ts \
+            --exclude packages/server/test/tailwind-export.test.ts \
+            --exclude packages/server/test/templates-more.test.ts \
+            --exclude packages/server/test/tomacco.test.ts \
+            --exclude packages/server/test/transfer-capture.test.ts \
+            --exclude packages/server/test/transfer-export.test.ts \
+            --exclude packages/server/test/transfer-figma.test.ts \
+            --exclude packages/server/test/transfer-history.test.ts \
+            --exclude packages/server/test/visual-compare.test.ts
       - name: Pack with locked runtime dependencies
         run: npm run release:npm -- --no-build

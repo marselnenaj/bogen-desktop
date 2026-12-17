@@ -25,7 +25,9 @@ const children = [];
 const save = () => { writeFileSync(join(home, 'children.json.tmp'), JSON.stringify({ server: process.pid, children })); renameSync(join(home, 'children.json.tmp'), join(home, 'children.json')); };
 save();
 writeFileSync(join(home, 'server.json'), JSON.stringify({ pid: process.pid, port, instance: process.env.BOGEN_INSTANCE_ID }));
+const token = process.env.BOGEN_TOKEN;
 const server = createServer((req, res) => {
+  if (token && req.headers.authorization !== 'Bearer ' + token) { res.statusCode = 401; return res.end('unauthorized'); }
   if (req.url === '/api/status') return res.end(JSON.stringify({ version: '0.1.0', pid: process.pid, instance: process.env.BOGEN_INSTANCE_ID }));
   if (req.url === '/spawn-agent') {
     // Like agents.ts: detached, so in a process group of its own, which killing the server's group does not reach.
@@ -42,6 +44,8 @@ if (process.env.BOGEN_EXIT_WITH_STDIN === '1') process.stdin.on('end', () => pro
 process.on('SIGTERM', () => process.exit(0));
 `;
 
+const KEY = 'ab'.repeat(32);
+const AUTH = { Authorization: `Bearer ${KEY}` };
 let dir: string;
 let script: string;
 const started: number[] = [];
@@ -88,7 +92,7 @@ function deps(log: string[] = []): BackendDeps {
       started.push(child.pid!);
       return child;
     },
-    probe: (port) => probeBogen(port, 1000),
+    probe: (port) => probeBogen(port, KEY, 1000),
     kill: (pid, signal) => process.kill(pid, signal),
     alive,
     previousServer: () => {
@@ -110,7 +114,7 @@ function deps(log: string[] = []): BackendDeps {
 }
 
 function backend(port: number, log: string[] = [], extra: Partial<ConstructorParameters<typeof Backend>[0]> = {}): Backend {
-  return new Backend({ node: process.execPath, cli: script, port, env: { ...process.env, BOGEN_HOME: dir }, cwd: dir, readyTimeoutMs: 8000, stopTimeoutMs: 3000, backoffMs: [100], ...extra }, deps(log));
+  return new Backend({ node: process.execPath, cli: script, port, env: { ...process.env, BOGEN_HOME: dir, BOGEN_TOKEN: KEY }, cwd: dir, readyTimeoutMs: 8000, stopTimeoutMs: 3000, backoffMs: [100], ...extra }, deps(log));
 }
 
 beforeEach(() => {
@@ -141,10 +145,11 @@ describe('the backend supervisor', () => {
     const b = backend(port);
     const state = await b.start();
     expect(state.phase).toBe('ready');
-    const status = await (await fetch(`http://127.0.0.1:${port}/api/status`)).json() as { pid: number; instance: string };
+    expect((await fetch(`http://127.0.0.1:${port}/api/status`)).status).toBe(401);
+    const status = await (await fetch(`http://127.0.0.1:${port}/api/status`, { headers: AUTH })).json() as { pid: number; instance: string };
     expect(status.pid).toBe(state.pid);
     expect(status.instance).toMatch(/^[0-9a-f]{32}$/);
-    const agent = Number(await (await fetch(`http://127.0.0.1:${port}/spawn-agent`)).text());
+    const agent = Number(await (await fetch(`http://127.0.0.1:${port}/spawn-agent`, { headers: AUTH })).text());
     started.push(agent);
     expect(alive(agent)).toBe(true);
     await b.stop();
@@ -160,7 +165,7 @@ describe('the backend supervisor', () => {
     const b = backend(port, log);
     const first = await b.start();
     expect(first.phase).toBe('ready');
-    const agent = Number(await (await fetch(`http://127.0.0.1:${port}/spawn-agent`)).text());
+    const agent = Number(await (await fetch(`http://127.0.0.1:${port}/spawn-agent`, { headers: AUTH })).text());
     started.push(agent);
     // Another program of the person's, in its own group, never recorded.
     const other = decoy();
@@ -194,10 +199,10 @@ describe('the backend supervisor', () => {
   it('ends an earlier server only when both its pid and its instance id match, never on a pid alone', async () => {
     const port = await freePort();
     // A Bogen that is not ours: its pid is what server.json says (pid reuse), but it reports another instance.
-    const other = spawn(process.execPath, [script], { env: { ...process.env, BOGEN_HOME: join(dir, 'elsewhere'), BOGEN_PORT: String(port), BOGEN_INSTANCE_ID: 'f'.repeat(32) }, detached: true, stdio: 'ignore' });
+    const other = spawn(process.execPath, [script], { env: { ...process.env, BOGEN_HOME: join(dir, 'elsewhere'), BOGEN_PORT: String(port), BOGEN_TOKEN: KEY, BOGEN_INSTANCE_ID: 'f'.repeat(32) }, detached: true, stdio: 'ignore' });
     started.push(other.pid!);
     spawnSync('mkdir', ['-p', join(dir, 'elsewhere')]);
-    await until(async () => (await probeBogen(port, 500)).kind === 'bogen');
+    await until(async () => (await probeBogen(port, KEY, 500)).kind === 'bogen');
     writeFileSync(join(dir, 'server.json'), JSON.stringify({ pid: other.pid, instance: 'a'.repeat(32) }));
     const refused = await backend(port).start();
     expect(refused.phase).toBe('failed');
@@ -235,4 +240,18 @@ describe('the backend supervisor', () => {
     expect(Math.abs(self!.startedAt - (Date.now() - process.uptime() * 1000))).toBeLessThan(3000);
     expect(readProcess(2 ** 22 + 12345)).toBeNull();
   });
+
+  it('treats a Bogen on the port with another token (401) as port-other and leaves it running', async () => {
+    const port = await freePort();
+    const otherKey = 'cd'.repeat(32);
+    const other = spawn(process.execPath, [script], { env: { ...process.env, BOGEN_HOME: join(dir, 'other-user'), BOGEN_PORT: String(port), BOGEN_TOKEN: otherKey, BOGEN_INSTANCE_ID: 'e'.repeat(32) }, detached: true, stdio: 'ignore' });
+    started.push(other.pid!);
+    spawnSync('mkdir', ['-p', join(dir, 'other-user')]);
+    await until(async () => (await probeBogen(port, otherKey, 500)).kind === 'bogen');
+    expect((await probeBogen(port, KEY, 500)).kind).toBe('locked');
+    const state = await backend(port).start();
+    expect(state.phase).toBe('failed');
+    expect(state.reason).toEqual({ code: 'port-other', port });
+    expect(alive(other.pid!)).toBe(true);
+  }, 20_000);
 });

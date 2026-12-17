@@ -2,7 +2,7 @@
 # Removes what install.sh added. Your designs in ~/.local/share/bogen are not touched.
 # Pairings stay in there too, so a later install picks up where this left off.
 
-set -u
+set -euo pipefail
 
 APP_DIR=${BOGEN_APP_DIR:-$HOME/.local/share/bogen-app}
 AGENT_LABEL=dev.bogen.server
@@ -18,14 +18,16 @@ say() { printf '%s\n' "$*"; }
   exit 1
 }
 
-launchctl bootout "gui/$(id -u)/$AGENT_LABEL" >/dev/null 2>&1 || launchctl bootout "user/$(id -u)/$AGENT_LABEL" >/dev/null 2>&1
+launchctl bootout "gui/$(id -u)/$AGENT_LABEL" >/dev/null 2>&1 || launchctl bootout "user/$(id -u)/$AGENT_LABEL" >/dev/null 2>&1 || true
 if [ -f "$AGENT_PLIST" ] && grep -q "$MANAGED" "$AGENT_PLIST"; then
   rm -f "$AGENT_PLIST"
   say "Removed $AGENT_PLIST"
 fi
 
 if [ -f "$BUNDLE/Contents/Resources/bogen-open" ]; then
-  [ -x "$LSREGISTER" ] && "$LSREGISTER" -u "$BUNDLE" >/dev/null 2>&1
+  if [ -x "$LSREGISTER" ]; then
+    "$LSREGISTER" -u "$BUNDLE" >/dev/null 2>&1 || true
+  fi
   rm -rf "$BUNDLE"
   say "Removed $BUNDLE"
 fi

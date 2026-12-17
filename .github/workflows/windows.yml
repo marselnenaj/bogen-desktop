@@ -15,6 +15,7 @@ on:
   pull_request:
     paths:
       - apps/windows/**
+      - apps/shared/**
       - packages/**
       - apps/editor/**
       - scripts/shipped-packages.mjs
@@ -24,6 +25,7 @@ on:
     branches: [main]
     paths:
       - apps/windows/**
+      - apps/shared/**
       - packages/**
       - apps/editor/**
       - scripts/shipped-packages.mjs
@@ -102,7 +104,7 @@ jobs:
           $env:BOGEN_JOB_HELPER_UNDER_TEST = "$PWD\apps\windows\out\native\bogen-job.exe"
           $env:BOGEN_BROWSER = "$PWD\apps\windows\vendor\x64\runtime\headless-shell\chrome-headless-shell.exe"
           $env:BOGEN_NO_SANDBOX = '0'
-          npx vitest run apps/windows packages/server/test/windows-platform.test.ts `
+          npx vitest run apps/shared apps/windows packages/server/test/windows-platform.test.ts `
             packages/server/test/windows-platform-kinds.test.ts packages/server/test/platform-kinds.test.ts `
             packages/server/test/windows-runner-probe.test.ts packages/server/test/windows-fonts.test.ts `
             apps/editor/test/kind-platform.test.ts packages/core

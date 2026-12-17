@@ -13,7 +13,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, protocol, screen, session, shell, systemPreferences, Tray, type MenuItemConstructorOptions, type WebContents } from 'electron';
-import { Backend, describeFailure, probeBogen, type BackendState } from './backend.ts';
+import { Backend, describeFailure, probeBogen } from './backend.ts';
 import { IpcRefused, parseIpc, type AgentClient } from './ipc.ts';
 import { bundleOf, installAdvice } from './install-location.ts';
 import { importLegacy, legacyOffer, type LegacyOffer } from './legacy-import.ts';
@@ -23,6 +23,7 @@ import { bundleLayout, devLayout, macPaths, withAppRuntimePolicy } from './paths
 import { decideNavigation, decidePermission, decideWindowOpen, editorOrigin, isEditorUrl, isShellUrl, SHELL_CSP, SHELL_ORIGIN, SHELL_SCHEME } from './policy.ts';
 import { LICENSE_NOTE, TERMS } from './product.ts';
 import { reapChildren, systemReapDeps } from './reaper.ts';
+import { authHeader, editorCookie, loadOrCreateKey, rotateKey } from './session-key.ts';
 import { DisplayReporter } from './displays.ts';
 import { cliEnvText, loadSettings, saveSettings, type Settings } from './settings.ts';
 import { trayIconRepresentations } from './tray-icon.ts';
@@ -61,6 +62,7 @@ for (const dir of [paths.support, paths.data, paths.caches, paths.logs]) mkdirSy
 const layout = app.isPackaged ? bundleLayout(process.resourcesPath) : devLayout(app.getAppPath());
 const shellRoot = join(app.getAppPath(), 'shell');
 let settings: Settings = loadSettings(paths.settings);
+let sessionKey = loadOrCreateKey(paths.sessionKey);
 let mainWindow: BrowserWindow | null = null;
 let settingsWindow: BrowserWindow | null = null;
 let quitting = false;
@@ -116,6 +118,8 @@ function backendEnv(path: string): NodeJS.ProcessEnv {
     ...process.env,
     PATH: path,
     BOGEN_HOME: paths.data,
+    // The server's token mode: nothing reaches it over loopback without this per-user secret (session-key.ts).
+    BOGEN_TOKEN: sessionKey,
     // The app updates itself; the server's npm updater must not even look (it also refuses inside a bundle).
     BOGEN_UPDATE_CHECK: 'off',
     BOGEN_SELF_COMMAND: layout.launcher,
@@ -141,7 +145,7 @@ const backend = new Backend(
   { node: layout.node, cli: layout.cli, port: settings.port, env: { ...process.env }, cwd: paths.data },
   {
     spawn: (command, args, options) => spawn(command, args, options),
-    probe: (port) => probeBogen(port),
+    probe: (port) => probeBogen(port, sessionKey),
     kill: (pid, signal) => process.kill(pid, signal),
     alive: (pid) => {
       try {
@@ -295,6 +299,9 @@ async function showEditor(hash = '', reload = false): Promise<void> {
   if (hash && !reload && showInWindowWithFile(hash)) return;
   const win = ensureMainWindow();
   const port = backend.current.port;
+  // The editor's session: an HttpOnly, SameSite=Strict cookie for exactly the server's origin. Never in the URL, so it
+  // is in no history, no log and no Referer; and page script, including design HTML, cannot read it.
+  await session.defaultSession.cookies.set(editorCookie(port, sessionKey)).catch((e: Error) => appLog(`cookie: ${e.message}`));
   await win.loadURL(`${editorOrigin(port)}/${hash}`).catch((e: Error) => appLog(`editor load: ${e.message}`));
 }
 
@@ -413,9 +420,11 @@ function serveShellProtocol(): void {
 
 // ---------------------------------------------------------------- files
 
-async function api(path: string, init?: RequestInit): Promise<Response> {
+async function api(path: string, init: RequestInit = {}): Promise<Response> {
   if (backend.current.phase !== 'ready') throw new Error('The Bogen server is not running.');
-  return fetch(`${backend.url}${path}`, init);
+  const headers = new Headers(init.headers);
+  for (const [k, v] of Object.entries(authHeader(sessionKey))) headers.set(k, v);
+  return fetch(`${backend.url}${path}`, { ...init, headers });
 }
 
 async function importBogenFile(path: string): Promise<string> {
@@ -589,6 +598,15 @@ ipcMain.handle('bogen', async (event, channel: unknown, payload: unknown) => {
     case 'settings:reveal-data':
       void shell.openPath(paths.data);
       return true;
+    case 'settings:reset-access': {
+      // A new secret: terminal agents and other windows must reconnect. The server restarts with it.
+      sessionKey = rotateKey(paths.sessionKey);
+      await session.defaultSession.cookies.remove(editorOrigin(backend.current.port), 'bogen_token').catch(() => {});
+      await backend.stop();
+      void startBackend();
+      appLog('session key rotated by the person');
+      return { ok: true, message: 'Bogen made a new access key and restarted its server. Agents in Terminal reconnect the next time they start.' };
+    }
     case 'updates:check':
       return updater.check();
     case 'updates:install':
@@ -820,7 +838,7 @@ const menuBar = new MenuBarIcon({
   create: createStatusItem,
   backend: () => backend.current,
   status: async (signal) => {
-    const res = await fetch(`${backend.url}/api/status`, { signal });
+    const res = await api('/api/status', { signal });
     if (!res.ok) throw new Error(`status ${res.status}`);
     return res.json();
   },
@@ -833,7 +851,7 @@ const displays = new DisplayReporter({
   read: () => screen.getAllDisplays(),
   ready: () => backend.current.phase === 'ready',
   send: async (report) => {
-    await fetch(`${backend.url}/api/mac/displays`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displays: report }), signal: AbortSignal.timeout(2000) });
+    await api('/api/mac/displays', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displays: report }), signal: AbortSignal.timeout(2000) });
   },
 });
 

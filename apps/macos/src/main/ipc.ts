@@ -1,8 +1,10 @@
 // The only messages app-owned pages may send to the main process. Each channel has an exact payload shape; anything
 // else is refused before a handler runs. There is no channel that takes a path, a URL or a command line.
 
-import { isShellUrl } from './policy.ts';
+import { assertShellSender, IpcRefused, onlyKeys, optionalBool, plainObject } from '../../../shared/src/ipc-utils.ts';
 import { validPort } from './settings.ts';
+
+export { IpcRefused };
 
 export const AGENT_CLIENTS = ['claude-code', 'codex', 'opencode'] as const;
 export type AgentClient = typeof AGENT_CLIENTS[number];
@@ -19,6 +21,7 @@ export type IpcRequest =
   | { channel: 'settings:connect-agent'; client: AgentClient }
   | { channel: 'settings:install-cli' }
   | { channel: 'settings:reveal-data' }
+  | { channel: 'settings:reset-access' }
   | { channel: 'updates:check' }
   | { channel: 'updates:install' }
   | { channel: 'legacy:import' }
@@ -28,25 +31,12 @@ export type IpcRequest =
 export const CHANNELS = [
   'shell:state', 'shell:retry', 'shell:use-port', 'shell:open-editor', 'shell:show-logs', 'shell:quit',
   'settings:get', 'settings:set', 'settings:connect-agent', 'settings:install-cli', 'settings:reveal-data',
-  'updates:check', 'updates:install', 'legacy:import', 'legacy:skip', 'about:info',
+  'settings:reset-access', 'updates:check', 'updates:install', 'legacy:import', 'legacy:skip', 'about:info',
 ] as const satisfies readonly IpcRequest['channel'][];
-
-export class IpcRefused extends Error {}
-
-function plainObject(v: unknown): Record<string, unknown> {
-  if (v === undefined || v === null) return {};
-  if (typeof v !== 'object' || Array.isArray(v) || Object.getPrototypeOf(v) !== Object.prototype) throw new IpcRefused('The payload is not a plain object.');
-  return v as Record<string, unknown>;
-}
-
-function onlyKeys(o: Record<string, unknown>, keys: string[]): void {
-  const extra = Object.keys(o).filter((k) => !keys.includes(k));
-  if (extra.length) throw new IpcRefused(`Unexpected field: ${extra.join(', ')}`);
-}
 
 /** Validates one message. `senderUrl` is the sending frame's URL; `isMainFrame` whether it is the top frame. */
 export function parseIpc(channel: unknown, payload: unknown, senderUrl: string, isMainFrame: boolean): IpcRequest {
-  if (!isMainFrame || !isShellUrl(senderUrl)) throw new IpcRefused('Only Bogen\'s own pages may ask for this.');
+  assertShellSender(senderUrl, isMainFrame);
   if (typeof channel !== 'string' || !(CHANNELS as readonly string[]).includes(channel)) throw new IpcRefused('Unknown channel.');
   const p = plainObject(payload);
   switch (channel) {
@@ -57,15 +47,11 @@ export function parseIpc(channel: unknown, payload: unknown, senderUrl: string, 
     }
     case 'settings:set': {
       onlyKeys(p, ['updateChecks', 'port', 'menuBarIcon']);
-      const out: IpcRequest = { channel };
-      if (p.updateChecks !== undefined) {
-        if (typeof p.updateChecks !== 'boolean') throw new IpcRefused('updateChecks must be true or false.');
-        out.updateChecks = p.updateChecks;
-      }
-      if (p.menuBarIcon !== undefined) {
-        if (typeof p.menuBarIcon !== 'boolean') throw new IpcRefused('menuBarIcon must be true or false.');
-        out.menuBarIcon = p.menuBarIcon;
-      }
+      const out: Extract<IpcRequest, { channel: 'settings:set' }> = { channel };
+      const updateChecks = optionalBool(p, 'updateChecks');
+      const menuBarIcon = optionalBool(p, 'menuBarIcon');
+      if (updateChecks !== undefined) out.updateChecks = updateChecks;
+      if (menuBarIcon !== undefined) out.menuBarIcon = menuBarIcon;
       if (p.port !== undefined) {
         if (!validPort(p.port)) throw new IpcRefused('The port must be a whole number from 1024 to 65535.');
         out.port = p.port;

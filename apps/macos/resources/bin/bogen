@@ -1,12 +1,12 @@
 #!/bin/sh
 # Managed by Bogen. The `bogen` command of Bogen.app (Contents/Resources/bin/bogen).
 #
-# Runs the app's own server code on the app's own Node, against the app's data folder and port, so that `bogen mcp`
-# in an agent's MCP config reaches the app. When the app is not running, `bogen mcp` opens it in the background
-# (BOGEN_MACOS_APP_ID) instead of starting a server of its own. Settings > Install command line tool links this
-# file to ~/.local/bin/bogen.
+# Runs the app's own server code on the app's own Node, against the app's data folder, port and access key, so that
+# `bogen mcp` in an agent's MCP config reaches the app. When the app is not running, `bogen mcp` opens it in the
+# background (BOGEN_MACOS_APP_ID) instead of starting a server of its own. Settings > Install command line tool links
+# this file to ~/.local/bin/bogen.
 
-set -u
+set -eu
 
 self=$0
 # Follow the ~/.local/bin/bogen link back into the bundle.
@@ -20,20 +20,37 @@ done
 resources=$(cd "$(/usr/bin/dirname "$self")/.." && pwd -P) || exit 1
 support="$HOME/Library/Application Support/Bogen"
 
-# The port and bundle id the app last started with; only these two keys, only plain values.
-if [ -z "${BOGEN_PORT:-}" ] && [ -f "$support/cli.env" ]; then
-  while IFS= read -r line; do
-    case $line in
-    BOGEN_PORT=*)
-      value=${line#BOGEN_PORT=}
-      case $value in '' | *[!0-9]*) ;; *) BOGEN_PORT=$value; export BOGEN_PORT ;; esac
-      ;;
-    BOGEN_MACOS_APP_ID=*)
-      value=${line#BOGEN_MACOS_APP_ID=}
-      case $value in '' | *[!A-Za-z0-9.-]*) ;; *) BOGEN_MACOS_APP_ID=$value; export BOGEN_MACOS_APP_ID ;; esac
+# An explicit BOGEN_URL means the person points this command at another server: leave port and token to them.
+if [ -z "${BOGEN_URL:-}" ]; then
+  # The port and bundle id the app last started with; only these two keys, only plain values.
+  if [ -z "${BOGEN_PORT:-}" ] && [ -f "$support/cli.env" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      case $line in
+      BOGEN_PORT=*)
+        value=${line#BOGEN_PORT=}
+        case $value in '' | *[!0-9]*) ;; *) BOGEN_PORT=$value; export BOGEN_PORT ;; esac
+        ;;
+      BOGEN_MACOS_APP_ID=*)
+        value=${line#BOGEN_MACOS_APP_ID=}
+        case $value in '' | *[!A-Za-z0-9.-]*) ;; *) BOGEN_MACOS_APP_ID=$value; export BOGEN_MACOS_APP_ID ;; esac
+        ;;
+      esac
+    done <"$support/cli.env"
+  fi
+  # Per-user 0600 session key (64 hex chars), handed to the CLI in BOGEN_TOKEN (never argv).
+  if [ -z "${BOGEN_TOKEN:-}" ] && [ -f "$support/session.key" ]; then
+    IFS= read -r key <"$support/session.key" || key=""
+    key=$(printf '%s' "$key" | /usr/bin/tr -d '\r\n ')
+    case $key in
+    '' | *[!0-9a-f]*) ;;
+    *)
+      if [ "${#key}" -eq 64 ]; then
+        BOGEN_TOKEN=$key
+        export BOGEN_TOKEN
+      fi
       ;;
     esac
-  done <"$support/cli.env"
+  fi
 fi
 
 BOGEN_HOME=${BOGEN_HOME:-$support/data}
@@ -43,10 +60,10 @@ BOGEN_SELF_COMMAND="$resources/bin/bogen"
 BOGEN_UPDATE_CHECK=off
 export BOGEN_HOME BOGEN_MACOS_APP_ID BOGEN_SELF_COMMAND BOGEN_UPDATE_CHECK
 # runtime.json's layout.headlessShell (a test keeps the two equal).
-[ -x "$resources/runtime/headless-shell/chrome-headless-shell" ] && {
+if [ -x "$resources/runtime/headless-shell/chrome-headless-shell" ]; then
   BOGEN_BROWSER="$resources/runtime/headless-shell/chrome-headless-shell"
   export BOGEN_BROWSER
-}
+fi
 # The export browser always keeps its sandbox; the bundled Node runs only the bundled server. Nothing else is removed.
 BOGEN_NO_SANDBOX=0
 export BOGEN_NO_SANDBOX

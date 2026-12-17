@@ -220,7 +220,7 @@ Other material from third parties:
 | `cose-base` | 2.2.0 | MIT | CLI | <https://github.com/iVis-at-Bilkent/cose-base> |
 | `cross-spawn` | 7.1.2 | MIT | CLI, npm install |  |
 | `css-select` | 7.0.0 | BSD-2-Clause | CLI | <https://github.com/fb55/css-select> |
-| `css-what` | 8.0.0 | BSD-2-Clause | CLI | <https://github.com/fb55/css-what> |
+| `css-what` | 8.1.0 | BSD-2-Clause | CLI | <https://github.com/fb55/css-what> |
 | `culori` | 4.0.2 | MIT | CLI, Editor |  |
 | `cytoscape` | 3.35.0 | MIT | CLI | <https://github.com/cytoscape/cytoscape.js> |
 | `cytoscape-cose-bilkent` | 4.1.0 | MIT | CLI | <https://github.com/cytoscape/cytoscape.js-cose-bilkent> |
@@ -687,7 +687,7 @@ license file; its license is the one in its `package.json`.
 - `cose-base` 2.2.0: Copyright (c) 2019 - present, iVis@Bilkent.
 - `cross-spawn` 7.1.2: Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio>
 - `css-select` 7.0.0: Copyright (c) Felix Böhm
-- `css-what` 8.0.0: Copyright (c) Felix Böhm
+- `css-what` 8.1.0: Copyright (c) Felix Böhm
 - `culori` 4.0.2: Copyright (c) 2018 Dan Burzo
 - `cytoscape` 3.35.0: Copyright (c) 2016-2026, The Cytoscape Consortium.
 - `cytoscape-cose-bilkent` 4.1.0: Copyright (c) 2016-2018, The Cytoscape Consortium.

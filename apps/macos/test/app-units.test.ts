@@ -12,6 +12,7 @@ import { bundleLayout, macPaths, withAppRuntimePolicy } from '../src/main/paths.
 import { decideNavigation, decidePermission, decideWindowOpen, externalUrl, isShellUrl, SHELL_CSP } from '../src/main/policy.ts';
 import { LICENSE_NOTE, SOURCE_URL, TERMS } from '../src/main/product.ts';
 import { isRecordedChild, parseEtime, parsePs, readChildren } from '../src/main/reaper.ts';
+import { authHeader, editorCookie, loadOrCreateKey, rotateKey, type KeyFs } from '../src/main/session-key.ts';
 import { cliEnvText, DEFAULTS, loadSettings, parseSettings, saveSettings } from '../src/main/settings.ts';
 import { restoreBounds } from '../src/main/window-state.ts';
 
@@ -30,6 +31,7 @@ describe('where the app keeps things', () => {
   it('uses Application Support, Caches and Logs of the person, never the Linux data folder', () => {
     const p = macPaths('/Users/ana');
     expect(p.data).toBe('/Users/ana/Library/Application Support/Bogen/data');
+    expect(p.sessionKey).toBe('/Users/ana/Library/Application Support/Bogen/session.key');
     expect(p.caches).toBe('/Users/ana/Library/Caches/Bogen');
     expect(p.logs).toBe('/Users/ana/Library/Logs/Bogen');
     expect(Object.entries(p).filter(([k]) => k !== 'legacyData').every(([, v]) => !v.includes('.local/share'))).toBe(true);
@@ -56,12 +58,14 @@ describe('the backend environment', () => {
     copyFileSync(join(ROOT, 'apps', 'macos', 'resources', 'bin', 'bogen'), join(resources, 'bin', 'bogen'));
     chmodSync(join(resources, 'bin', 'bogen'), 0o755);
     // A stand-in node that prints what it was given.
-    writeFileSync(join(resources, 'runtime', 'node', 'bin', 'node'), '#!/bin/sh\nprintf "%s\\n" "args=$*" "home=$BOGEN_HOME" "port=$BOGEN_PORT" "app=$BOGEN_MACOS_APP_ID" "self=$BOGEN_SELF_COMMAND" "nosandbox=$BOGEN_NO_SANDBOX" "nodeopts=${NODE_OPTIONS:-unset}" "token=$ANTHROPIC_API_KEY"\n');
+    writeFileSync(join(resources, 'runtime', 'node', 'bin', 'node'), '#!/bin/sh\nprintf "%s\\n" "args=$*" "home=$BOGEN_HOME" "port=$BOGEN_PORT" "app=$BOGEN_MACOS_APP_ID" "self=$BOGEN_SELF_COMMAND" "nosandbox=$BOGEN_NO_SANDBOX" "nodeopts=${NODE_OPTIONS:-unset}" "token=$ANTHROPIC_API_KEY" "bogen_token=${BOGEN_TOKEN:-unset}"\n');
     chmodSync(join(resources, 'runtime', 'node', 'bin', 'node'), 0o755);
     const home = join(root, 'home');
     const support = join(home, 'Library', 'Application Support', 'Bogen');
     mkdirSync(support, { recursive: true });
+    const sessionKey = 'ab'.repeat(32);
     writeFileSync(join(support, 'cli.env'), 'BOGEN_PORT=30123\nBOGEN_MACOS_APP_ID=dev.bogen.app\nNODE_OPTIONS=--require=/evil.js\nBOGEN_PORT=not-a-port\n');
+    writeFileSync(join(support, 'session.key'), `${sessionKey}\n`, { mode: 0o600 });
     mkdirSync(join(home, '.local', 'bin'), { recursive: true });
     symlinkSync(join(resources, 'bin', 'bogen'), join(home, '.local', 'bin', 'bogen'));
     const out = execFileSync(join(home, '.local', 'bin', 'bogen'), ['mcp'], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: home, BOGEN_NO_SANDBOX: '1', NODE_OPTIONS: '--inspect', ANTHROPIC_API_KEY: 'kept' } });
@@ -70,8 +74,15 @@ describe('the backend environment', () => {
     const bundle = realpathSync(resources);
     expect(out.trim().split('\n')).toEqual([
       `args=${join(bundle, 'server', 'dist', 'cli.js')} mcp`, `home=${join(support, 'data')}`, 'port=30123', 'app=dev.bogen.app',
-      `self=${join(bundle, 'bin', 'bogen')}`, 'nosandbox=0', 'nodeopts=unset', 'token=kept',
+      `self=${join(bundle, 'bin', 'bogen')}`, 'nosandbox=0', 'nodeopts=unset', 'token=kept', `bogen_token=${sessionKey}`,
     ]);
+    // Explicit BOGEN_URL points at another server: launcher must not leak this app's session.key to it.
+    const remote = execFileSync(join(home, '.local', 'bin', 'bogen'), ['status'], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: home, BOGEN_URL: 'http://127.0.0.1:41111' } });
+    expect(remote).toContain('bogen_token=unset');
+    // Malformed session.key is ignored.
+    writeFileSync(join(support, 'session.key'), 'not-a-valid-key\n', { mode: 0o600 });
+    const bad = execFileSync(join(home, '.local', 'bin', 'bogen'), ['status'], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: home } });
+    expect(bad).toContain('bogen_token=unset');
   });
 });
 
@@ -126,6 +137,7 @@ describe('IPC from app-owned pages', () => {
     expect(parseIpc('settings:connect-agent', { client: 'codex' }, shell, true)).toEqual({ channel: 'settings:connect-agent', client: 'codex' });
     expect(parseIpc('settings:connect-agent', { client: 'opencode' }, shell, true)).toEqual({ channel: 'settings:connect-agent', client: 'opencode' });
     expect(parseIpc('shell:state', undefined, shell, true)).toEqual({ channel: 'shell:state' });
+    expect(parseIpc('settings:reset-access', {}, shell, true)).toEqual({ channel: 'settings:reset-access' });
   });
 
   it('refuses the editor, subframes, unknown channels, extra fields, odd values and commands', () => {
@@ -350,5 +362,52 @@ describe('product truth', () => {
       expect(f.choices.length).toBeGreaterThan(0);
       expect(`${f.title} ${f.detail}`).not.toMatch(/systemctl|journalctl|sudo|kill -9/);
     }
+  });
+});
+
+describe('the session key', () => {
+  const memory = (): KeyFs & { files: Map<string, string> } => {
+    const files = new Map<string, string>();
+    return { files, read: (p) => { const v = files.get(p); if (v === undefined) throw new Error('ENOENT'); return v; }, write: (p, t) => void files.set(p, t) };
+  };
+  const KEY = 'ab'.repeat(32);
+
+  it('is made once, kept across launches, replaced when damaged, and rotated on request', () => {
+    const fs = memory();
+    expect(loadOrCreateKey('k', fs, () => KEY)).toBe(KEY);
+    expect(loadOrCreateKey('k', fs, () => 'cd'.repeat(32))).toBe(KEY);
+    fs.files.set('k', 'garbage');
+    expect(loadOrCreateKey('k', fs, () => 'cd'.repeat(32))).toBe('cd'.repeat(32));
+    expect(rotateKey('k', fs, () => 'ef'.repeat(32))).toBe('ef'.repeat(32));
+    expect(() => rotateKey('k', fs, () => 'short')).toThrow();
+  });
+
+  it('reaches the editor as an HttpOnly, SameSite=Strict cookie for exactly the server origin, never a URL', () => {
+    const c = editorCookie(29990, KEY);
+    expect(c).toEqual({ url: 'http://127.0.0.1:29990/', name: 'bogen_token', value: KEY, httpOnly: true, secure: false, sameSite: 'strict', path: '/' });
+    expect(c.url).not.toContain(KEY);
+    expect(authHeader(KEY)).toEqual({ Authorization: `Bearer ${KEY}` });
+    expect(() => editorCookie(29990, 'x')).toThrow();
+  });
+});
+
+describe('script installer hardening (integrations/macos)', () => {
+  it('pins exact puppeteer-core matching root lockfile, uses strict shell mode, and protects LaunchAgent with session.key', () => {
+    const installSh = readFileSync(join(ROOT, 'integrations/macos/install.sh'), 'utf8');
+    const uninstallSh = readFileSync(join(ROOT, 'integrations/macos/uninstall.sh'), 'utf8');
+    const macPkg = JSON.parse(readFileSync(join(ROOT, 'integrations/macos/package.json'), 'utf8')) as { dependencies: Record<string, string> };
+    const macLock = JSON.parse(readFileSync(join(ROOT, 'integrations/macos/package-lock.json'), 'utf8')) as { packages: Record<string, { version: string; integrity?: string }> };
+    const rootLock = JSON.parse(readFileSync(join(ROOT, 'package-lock.json'), 'utf8')) as { packages: Record<string, { version: string }> };
+    const expectedPup = rootLock.packages['node_modules/puppeteer-core']!.version;
+
+    expect(installSh).toMatch(/^set -euo pipefail$/m);
+    expect(uninstallSh).toMatch(/^set -euo pipefail$/m);
+    expect(installSh).not.toContain('"puppeteer-core": "*"');
+    expect(installSh).toContain('--ignore-scripts');
+    expect(installSh).toContain('session.key');
+    expect(installSh).toContain('BOGEN_TOKEN');
+    expect(macPkg.dependencies['puppeteer-core']).toBe(expectedPup);
+    expect(macLock.packages['node_modules/puppeteer-core']?.version).toBe(expectedPup);
+    expect(macLock.packages['node_modules/puppeteer-core']?.integrity).toMatch(/^sha512-/);
   });
 });
