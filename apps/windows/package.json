@@ -37,10 +37,11 @@
     },
     "app-builder-lib": {
       "minimatch": "11.0.10",
+      "semver@^7.0.0": "^7.8.6",
       "@electron/universal": {
         "minimatch": "11.0.10"
       }
     },
-    "tar": "^8.1.1"
+    "tar": "^8.2.3"
   }
 }

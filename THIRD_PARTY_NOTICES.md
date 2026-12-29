@@ -271,7 +271,7 @@ Other material from third parties:
 | `domelementtype` | 3.0.0 | BSD-2-Clause | CLI | <https://github.com/fb55/domelementtype> |
 | `domhandler` | 6.0.1 | BSD-2-Clause | CLI | <https://github.com/fb55/domhandler> |
 | `dompurify` | 3.5.1 | (MPL-2.0 OR Apache-2.0) | CLI | <https://github.com/cure53/DOMPurify> |
-| `domutils` | 4.0.2 | BSD-2-Clause | CLI | <https://github.com/fb55/domutils> |
+| `domutils` | 4.1.2 | BSD-2-Clause | CLI | <https://github.com/fb55/domutils> |
 | `dunder-proto` | 1.0.1 | MIT | CLI | <https://github.com/es-shims/dunder-proto> |
 | `ee-first` | 1.1.1 | MIT | CLI | <https://github.com/jonathanong/ee-first> |
 | `elkjs` | 0.12.1 | EPL-2.0 OR GPL-3.0-or-later | CLI | <https://github.com/kieler/elkjs> |
@@ -316,7 +316,7 @@ Other material from third parties:
 | `hachure-fill` | 0.5.2 | MIT | CLI | <https://github.com/pshihn/hachure-fill> |
 | `has-symbols` | 1.1.0 | MIT | CLI | <https://github.com/inspect-js/has-symbols> |
 | `hasown` | 2.0.4 | MIT | CLI | <https://github.com/inspect-js/hasOwn> |
-| `hono` | 4.13.18 | MIT | CLI | <https://github.com/honojs/hono> |
+| `hono` | 4.13.28 | MIT | CLI | <https://github.com/honojs/hono> |
 | `htmlparser2` | 12.0.0 | MIT | CLI | <https://github.com/fb55/htmlparser2> |
 | `http-errors` | 2.0.1 | MIT | CLI | <https://github.com/jshttp/http-errors> |
 | `https` | 1.0.0 | ISC | CLI |  |
@@ -466,7 +466,7 @@ Other material from third parties:
 | `strip-json-comments` | 2.0.1 | MIT | npm install | <https://github.com/sindresorhus/strip-json-comments> |
 | `stylis` | 4.4.0 | MIT | CLI | <https://github.com/thysultan/stylis.js> |
 | `tailwindcss` | 4.3.5 | MIT | npm install | <https://github.com/tailwindlabs/tailwindcss> |
-| `tar` | 8.1.3 | BlueOak-1.0.0 | npm install | <https://github.com/isaacs/node-tar> |
+| `tar` | 8.2.3 | BlueOak-1.0.0 | npm install | <https://github.com/isaacs/node-tar> |
 | `tinyexec` | 1.3.1 | MIT | CLI | <https://github.com/tinylibs/tinyexec> |
 | `toidentifier` | 1.0.1 | MIT | CLI | <https://github.com/component/toidentifier> |
 | `ts-dedent` | 2.3.0 | MIT | CLI | <https://github.com/tamino-martinius/node-ts-dedent> |
@@ -736,7 +736,7 @@ license file; its license is the one in its `package.json`.
 - `dom-serializer` 3.2.0: Copyright © 2022 The Cheerio contributors
 - `domelementtype` 3.0.0: Copyright (c) Felix Böhm
 - `domhandler` 6.0.1: Copyright (c) Felix Böhm
-- `domutils` 4.0.2: Copyright (c) Felix Böhm
+- `domutils` 4.1.2: Copyright (c) Felix Böhm
 - `dunder-proto` 1.0.1: Copyright (c) 2024 ECMAScript Shims
 - `ee-first` 1.1.1: Copyright (c) 2014 Jonathan Ong me@jongleberry.com
 - `elkjs` 0.12.1: copyright rights in its Contribution, if any, to grant the copyright
@@ -778,7 +778,7 @@ license file; its license is the one in its `package.json`.
 - `hachure-fill` 0.5.2: Copyright (c) 2023 Preet Shihn
 - `has-symbols` 1.1.0: Copyright (c) 2016 Jordan Harband
 - `hasown` 2.0.4: Copyright (c) Jordan Harband and contributors
-- `hono` 4.13.18: Copyright (c) 2021 - present, Yusuke Wada and Hono contributors
+- `hono` 4.13.28: Copyright (c) 2021 - present, Yusuke Wada and Hono contributors
 - `htmlparser2` 12.0.0: Copyright 2010, 2011, Chris Winberry <chris@winberry.net>. All rights reserved.
 - `http-errors` 2.0.1: Copyright (c) 2014 Jonathan Ong me@jongleberry.com; Copyright (c) 2016 Douglas Christopher Wilson doug@somethingdoug.com
 - `iconv-lite` 0.6.3: Copyright (c) 2011 Alexander Shtuchkin
@@ -913,7 +913,7 @@ license file; its license is the one in its `package.json`.
 - `strip-json-comments` 2.0.1: Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 - `stylis` 4.4.0: Copyright (c) 2016-present Sultan Tarimo
 - `tailwindcss` 4.3.5: Copyright (c) Tailwind Labs, Inc.
-- `tar` 8.1.3: copyright in it.
+- `tar` 8.2.3: copyright in it.
 - `tinyexec` 1.3.1: Copyright (c) 2024 Tinylibs
 - `toidentifier` 1.0.1: Copyright (c) 2016 Douglas Christopher Wilson <doug@somethingdoug.com>
 - `ts-dedent` 2.3.0: Copyright (c) 2018 Tamino Martinius
